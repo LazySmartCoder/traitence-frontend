@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
 const API_BASE = (
-  process.env.BACKEND_API_URL ?? "https://traitence-backend-mwh61t1xt.vercel.app"
+  process.env.BACKEND_API_URL ?? "http://localhost:8000"
 ).replace(/\/+$/, "")
 
 export async function proxyPayment(request: Request, path: string) {
