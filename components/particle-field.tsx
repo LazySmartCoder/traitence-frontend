@@ -302,47 +302,23 @@ export function ParticleField({
       return { x: e.clientX - rect.left, y: e.clientY - rect.top, inside: e.clientY >= rect.top && e.clientY <= rect.bottom }
     }
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
       const p = local(e)
       pointer.x = p.x
       pointer.y = p.y
       lastMove = performance.now() / 1000
     }
     const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
       const p = local(e)
       if (!p.inside || reduce) return
       ripples.push({ x: p.x, y: p.y, start: performance.now() / 1000 })
       if (ripples.length > 4) ripples.shift()
     }
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
       pointer.x = -9999
       pointer.y = -9999
-    }
-    const touchPos = (e: TouchEvent) => {
-      const touch = e.touches[0] ?? e.changedTouches[0]
-      if (!touch) return null
-      const rect = canvas.getBoundingClientRect()
-      return {
-        x: touch.clientX - rect.left,
-        y: touch.clientY - rect.top,
-        inside: touch.clientY >= rect.top && touch.clientY <= rect.bottom,
-      }
-    }
-    const onTouchStart = (e: TouchEvent) => {
-      const p = touchPos(e)
-      if (!p) return
-      pointer.x = p.x
-      pointer.y = p.y
-      lastMove = performance.now() / 1000
-    }
-    const onTouchMove = (e: TouchEvent) => {
-      const p = touchPos(e)
-      if (!p) return
-      pointer.x = p.x
-      pointer.y = p.y
-      lastMove = performance.now() / 1000
-    }
-    const onTouchEnd = () => {
-      lastMove = performance.now() / 1000
     }
 
     measure()
@@ -361,9 +337,6 @@ export function ParticleField({
     io.observe(canvas)
     window.addEventListener("pointermove", onMove, { passive: true })
     window.addEventListener("pointerdown", onDown, { passive: true })
-    window.addEventListener("touchstart", onTouchStart, { passive: true })
-    window.addEventListener("touchmove", onTouchMove, { passive: true })
-    window.addEventListener("touchend", onTouchEnd, { passive: true })
     document.addEventListener("pointerleave", onLeave)
 
     return () => {
@@ -372,9 +345,6 @@ export function ParticleField({
       io.disconnect()
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerdown", onDown)
-      window.removeEventListener("touchstart", onTouchStart)
-      window.removeEventListener("touchmove", onTouchMove)
-      window.removeEventListener("touchend", onTouchEnd)
       document.removeEventListener("pointerleave", onLeave)
     }
   }, [count, anchorRef])
