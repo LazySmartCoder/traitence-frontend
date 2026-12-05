@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server"
-
-const API_BASE = (
-  process.env.BACKEND_API_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "")
+import { API_BASE_URL } from "@/lib/api-config"
 
 export async function proxyPayment(request: Request, path: string) {
   let body: unknown
@@ -13,7 +10,7 @@ export async function proxyPayment(request: Request, path: string) {
   }
 
   try {
-    const upstream = await fetch(`${API_BASE}${path}`, {
+    const upstream = await fetch(`${API_BASE_URL}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

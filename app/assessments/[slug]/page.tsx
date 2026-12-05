@@ -6,6 +6,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-header"
 import { StartActions } from "@/components/start-actions"
 import { assessments, categoryLabel, getAssessment, questionTypeSummary } from "@/lib/assessments"
 import { moduleCodeForSlug, slugFromParam } from "@/lib/module-codes"
+import { API_BASE_URL } from "@/lib/api-config"
 
 export function generateStaticParams() {
   const codes = assessments.map((a) => ({ slug: moduleCodeForSlug(a.slug) ?? a.slug }))
@@ -22,8 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 async function getBankMeta(code: string) {
   try {
-    const base = (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/$/, "")
-    const res = await fetch(`${base}/api/${code}`, { cache: "no-store" })
+    const res = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
     if (!res.ok) return null
     const data = await res.json()
     const domains = Array.from(new Set((data.questions || []).map((q: any) => q.domain).filter(Boolean))) as string[]

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "@/components/morph-blob"
 import { clearProgress, loadProgress, saveProgress } from "@/lib/store"
+import { API_BASE_URL } from "@/lib/api-config"
 
 type IQQuestion = {
   number: number
@@ -40,8 +41,7 @@ export default function IQPage() {
     let mounted = true
     ;(async () => {
       try {
-        const base = (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/$/, "")
-        const res = await fetch(`${base}/api/IQ`, { cache: "no-store" })
+        const res = await fetch(`${API_BASE_URL}/api/IQ`, { cache: "no-store" })
         const json = await res.json()
         if (!res.ok) throw new Error(json?.detail || `Failed to load (${res.status})`)
         if (!mounted) return

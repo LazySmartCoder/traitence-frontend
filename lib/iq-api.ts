@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "@/lib/api-config"
+
 ﻿export type IQOption = { label: string; text: string }
 export type IQStimulus = { id: string; kind: string; text: string; display_seconds: number; context?: string }
 export type IQQuestion = {
@@ -15,10 +17,8 @@ export type IQQuestionPayload =
   | { attempt_id: string; phase: "question"; question: IQQuestion; question_index: number; total_questions: number; progress: { answered: number; total: number } }
   | { detail: string; done?: boolean; status?: string; current_index?: number }
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") || "http://localhost:8000"
-
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
     cache: "no-store",
@@ -29,7 +29,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const iqApi = {
-  base: BASE,
+  base: API_BASE_URL,
   info: () => api<any>("/intelligence-cognitive/info"),
   bank: () => api<any>("/intelligence-cognitive/bank"),
   start: () => api<{ attempt_id: string; total_questions: number; current_index: number }>("/intelligence-cognitive/start", { method: "POST" }),
