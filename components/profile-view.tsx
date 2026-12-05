@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import Link from "next/link"
 import { assessments, categories } from "@/lib/assessments"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 import { useAllRecords, useHydrated } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "./morph-blob"

@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { AnimatePresence, motion } from "motion/react"
 import { ArrowLeft, ArrowRight, Check, CloudCheck, X } from "lucide-react"
@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Assessment, Question } from "@/lib/assessments"
 import { categoryLabel, sourceSlugFor } from "@/lib/assessments"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 import type { Answer, Answers } from "@/lib/scoring"
 import { scoreAssessment } from "@/lib/scoring"
 import {
@@ -24,8 +25,12 @@ import { MorphBlob } from "../morph-blob"
 import { LikertScale } from "./likert-scale"
 import { OpenInput } from "./open-input"
 import { OptionList } from "./option-list"
+import { IntelligenceCognitiveRunner } from "./intelligence-cognitive-runner"
 
 export function AssessmentRunner({ assessment }: { assessment: Assessment }) {
+  if (assessment.slug === "logical-reasoning" || assessment.slug === "intelligence-cognitive") {
+    return <IntelligenceCognitiveRunner assessment={assessment} />
+  }
   const hydrated = useHydrated()
   if (!hydrated) {
     return (
@@ -48,6 +53,7 @@ const TYPE_LABEL: Record<Question["type"], string> = {
 function Runner({ assessment }: { assessment: Assessment }) {
   const router = useRouter()
   const { questions, slug } = assessment
+  const code = moduleCodeForSlug(slug) ?? slug
   const [state, setState] = useState(() => {
     const saved = loadProgress(slug)
     return {
@@ -102,7 +108,7 @@ function Runner({ assessment }: { assessment: Assessment }) {
     clearSubmissionReceipt(slug)
     clearPaymentReceipt(slug)
     clearProgress(slug)
-    setTimeout(() => router.replace(`/assessments/${slug}/results`), 2200)
+    setTimeout(() => router.replace(`/assessments/${code}/results`), 2200)
   }, [answers, assessment, router, slug])
 
   const next = useCallback(() => {
@@ -156,7 +162,7 @@ function Runner({ assessment }: { assessment: Assessment }) {
 
       <header className="relative z-10 mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 pt-5">
         <Link
-          href={`/assessments/${slug}`}
+          href={`/assessments/${code}`}
           className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-background">
@@ -305,9 +311,9 @@ function Runner({ assessment }: { assessment: Assessment }) {
           Back
         </button>
         <p className="hidden text-xs text-muted-foreground md:block">
-          {question.type === "likert" && "Press 1–5 to answer · Enter to continue"}
-          {(question.type === "mcq" || question.type === "choice") && "Press A–D to answer · Enter to continue"}
-          {question.type === "open" && `${assessment.title} · ${categoryLabel(assessment.category)}`}
+          {question.type === "likert" && "Press 1â€“5 to answer Â· Enter to continue"}
+          {(question.type === "mcq" || question.type === "choice") && "Press Aâ€“D to answer Â· Enter to continue"}
+          {question.type === "open" && `${assessment.title} Â· ${categoryLabel(assessment.category)}`}
         </p>
         <motion.button
           type="button"
@@ -362,7 +368,7 @@ function Composing({ seed }: { seed: number }) {
           exit={{ opacity: 0, y: -8 }}
           className="text-lg font-medium"
         >
-          {steps[step]}…
+          {steps[step]}â€¦
         </motion.p>
       </AnimatePresence>
     </motion.div>

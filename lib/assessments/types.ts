@@ -36,10 +36,13 @@ export interface Assessment {
   seed: number
   dimensions: Dimension[]
   questions: Question[]
+  questionCount?: number
 }
 
-type AssessmentInput = Omit<Assessment, "questions" | "minutes"> & {
+type AssessmentInput = Omit<Assessment, "questions" | "minutes" | "questionCount"> & {
   questions: QuestionInput[]
+  minutes?: number
+  questionCount?: number
 }
 
 export function defineAssessment(input: AssessmentInput): Assessment {
@@ -47,7 +50,8 @@ export function defineAssessment(input: AssessmentInput): Assessment {
   return {
     ...input,
     questions,
-    minutes: Math.max(3, Math.ceil(questions.length * 0.45)),
+    minutes: input.minutes ?? Math.max(3, Math.ceil(questions.length * 0.45)),
+    questionCount: input.questionCount ?? questions.length,
   }
 }
 

@@ -25,6 +25,8 @@ export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId |
               role="tab"
               type="button"
               aria-selected={active === t.id}
+              onMouseEnter={() => setActive(t.id)}
+              onFocus={() => setActive(t.id)}
               onClick={() => setActive(t.id)}
               className={cn(
                 "relative shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors",

@@ -1,11 +1,5 @@
-import Link from "next/link"
 import { Logo } from "./logo"
-
-const links = [
-  { href: "/assessments", label: "Assessments" },
-  { href: "/#how", label: "How it works", desktopOnly: true },
-  { href: "/you", label: "Your profile" },
-]
+import { ExploreLink } from "./explore-link"
 
 export function SiteHeader() {
   return (
@@ -13,23 +7,9 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Logo />
         <nav aria-label="Main" className="flex items-center gap-1 text-sm">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={`rounded-full px-3 py-2 text-muted-foreground transition-colors hover:bg-card hover:text-foreground ${
-                l.desktopOnly ? "hidden md:inline-flex" : "inline-flex"
-              }`}
-            >
-              {l.label}
-            </Link>
-          ))}
-          <Link
-            href="/assessments/big-five"
-            className="ml-1 hidden rounded-full bg-foreground px-4 py-2 font-medium text-background transition-transform hover:-translate-y-0.5 sm:inline-flex"
-          >
-            Start free
-          </Link>
+          <ExploreLink className="inline-flex rounded-full bg-foreground px-4 py-2 font-medium text-background transition-transform hover:-translate-y-0.5">
+            Let&apos;s Begin
+          </ExploreLink>
         </nav>
       </div>
     </header>

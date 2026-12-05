@@ -12,7 +12,11 @@ export default function HomePage() {
         <Hero />
         <CategoryStrip />
         <HowItWorks />
-        <section className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-16 md:py-24" aria-labelledby="all-title">
+        <section
+          id="explore"
+          className="mx-auto flex max-w-6xl scroll-mt-20 flex-col gap-10 px-5 py-16 md:py-24"
+          aria-labelledby="all-title"
+        >
           <div className="flex flex-col gap-3">
             <h2 id="all-title" className="text-balance text-4xl font-semibold tracking-tight md:text-5xl">
               Twenty ways to know yourself better.

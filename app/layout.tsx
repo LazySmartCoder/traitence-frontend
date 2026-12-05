@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Instrument_Sans } from 'next/font/google'
 import { Providers } from '@/components/providers'
+import { SmoothScroll } from '@/components/smooth-scroll'
+import 'lenis/dist/lenis.css'
 import './globals.css'
 
 const instrument = Instrument_Sans({
@@ -37,7 +39,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${instrument.variable} bg-background`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <Providers>{children}</Providers>
+        <Providers>
+          <SmoothScroll>{children}</SmoothScroll>
+        </Providers>
       </body>
     </html>
   )

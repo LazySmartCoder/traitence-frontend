@@ -5,6 +5,7 @@ import { ArrowRight, Check, Lightbulb, Printer, RotateCcw } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { assessments, categoryLabel, type Assessment } from "@/lib/assessments"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 import type { DimensionScore } from "@/lib/scoring"
 import { clearProgress, loadPaymentReceipt, useHydrated, useResult } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -27,6 +28,7 @@ const rise = {
 type Access = "checking" | "locked" | "unlocked"
 
 export function ResultsView({ assessment }: { assessment: Assessment }) {
+  const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const hydrated = useHydrated()
   const result = useResult(assessment.slug)
   const [access, setAccess] = useState<Access>("checking")
@@ -55,9 +57,9 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <MorphBlob seed={assessment.seed} className="size-32" />
         <h1 className="text-balance text-3xl font-semibold tracking-tight">No report yet</h1>
         <p className="leading-relaxed text-muted-foreground">
-          Complete the {assessment.title} assessment to generate your personal report. It takes about {assessment.minutes} minutes.
+          Complete the {assessment.title} assessment to generate your personal report.
         </p>
-        <Link href={`/assessments/${assessment.slug}/take`} className="rounded-full bg-foreground px-6 py-3 font-medium text-background">
+        <Link href={`/assessments/${code}/take`} className="rounded-full bg-foreground px-6 py-3 font-medium text-background">
           Begin assessment
         </Link>
       </section>
@@ -255,7 +257,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" data-print-hide>
         <div className="flex flex-wrap gap-3">
           <Link
-            href={`/assessments/${assessment.slug}/take`}
+            href={`/assessments/${code}/take`}
             onClick={() => clearProgress(assessment.slug)}
             className="flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-medium transition-colors hover:border-foreground/40"
           >
@@ -284,7 +286,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
           {suggestions.map((s) => (
             <Link
               key={s.slug}
-              href={`/assessments/${s.slug}`}
+              href={`/assessments/${moduleCodeForSlug(s.slug) ?? s.slug}`}
               className="group flex flex-col gap-2 rounded-3xl bg-card p-6 transition-transform hover:-translate-y-1"
             >
               <span className="text-xs text-muted-foreground">{categoryLabel(s.category)}</span>

@@ -9,6 +9,8 @@ export const intelligence = [
     tagline: "Reason across patterns, rules and evidence.",
     description: "Map how you reason through patterns, rules, numbers and language.",
     basis: "Based on the imported Traitence cognitive item bank (objective reasoning items).",
+    minutes: 30,
+    questionCount: 50,
     dimensions: [
       {
         key: "numerical-reasoning",

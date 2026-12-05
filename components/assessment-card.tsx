@@ -1,12 +1,13 @@
 "use client"
 
 import { motion } from "motion/react"
-import { ArrowUpRight, Clock } from "lucide-react"
+import { ArrowUpRight, Hash, ListChecks } from "lucide-react"
 import Link from "next/link"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { blobPath } from "@/lib/blob"
 import type { AssessmentResult } from "@/lib/scoring"
 import type { Progress } from "@/lib/store"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 
 interface Props {
   assessment: Assessment
@@ -14,15 +15,17 @@ interface Props {
 }
 
 export function AssessmentCard({ assessment: a, record }: Props) {
+  const code = moduleCodeForSlug(a.slug)
+  const total = a.questionCount ?? a.questions.length
   const status = record?.progress
-    ? `Resume · ${Object.keys(record.progress.answers).length}/${a.questions.length}`
+    ? `Resume · ${Object.keys(record.progress.answers).length}/${total}`
     : record?.result
       ? "Report ready"
       : null
   return (
     <motion.div layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 220, damping: 26 }}>
       <Link
-        href={record?.result && !record.progress ? `/assessments/${a.slug}/results` : `/assessments/${a.slug}`}
+        href={record?.result && !record.progress ? `/assessments/${code ?? a.slug}/results` : `/assessments/${code ?? a.slug}`}
         className="group relative flex h-full min-h-56 flex-col gap-4 overflow-hidden rounded-3xl border border-border bg-card p-6 transition-colors hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <svg
@@ -44,10 +47,18 @@ export function AssessmentCard({ assessment: a, record }: Props) {
           <p className="text-pretty text-sm leading-relaxed text-muted-foreground">{a.tagline}</p>
         </div>
         <div className="relative mt-auto flex items-center justify-between text-sm">
-          <span className="flex items-center gap-1.5 text-muted-foreground">
-            <Clock className="size-3.5" aria-hidden="true" />
-            {a.minutes} min · {a.questions.length} questions
-          </span>
+          <div className="flex items-center gap-3 text-muted-foreground">
+            {code && (
+              <span className="flex items-center gap-1.5">
+                <Hash className="size-3.5" aria-hidden="true" />
+                {code}
+              </span>
+            )}
+            <span className="flex items-center gap-1.5">
+              <ListChecks className="size-3.5" aria-hidden="true" />
+              {total} questions
+            </span>
+          </div>
           <span className="flex size-9 items-center justify-center rounded-full bg-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </span>

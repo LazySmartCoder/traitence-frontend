@@ -2,8 +2,8 @@
 
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react"
 import { ArrowRight } from "lucide-react"
-import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
+import { ExploreLink } from "../explore-link"
 import { ParticleField } from "../particle-field"
 
 const WORDS = ["think", "feel", "decide", "connect", "grow"]
@@ -83,19 +83,10 @@ export function Hero() {
           style={{ opacity: revealOpacity, y: revealY }}
           className="flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center"
         >
-          <Link
-            href="/assessments/big-five"
-            className="group flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5"
-          >
-            Start with the Big Five
+          <ExploreLink className="group flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5">
+            Decode Me
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/assessments"
-            className="flex items-center justify-center rounded-full border border-border bg-card/80 px-6 py-3.5 font-medium backdrop-blur transition-colors hover:border-foreground/40"
-          >
-            Browse all 20
-          </Link>
+          </ExploreLink>
         </motion.div>
       </motion.div>
     </section>

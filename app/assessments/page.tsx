@@ -18,7 +18,7 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
         <div className="flex max-w-2xl flex-col gap-4">
           <h1 className="text-balance text-5xl font-semibold tracking-tight md:text-6xl">The assessment library</h1>
           <p className="text-pretty text-lg leading-relaxed text-muted-foreground">
-            Every assessment is free, takes under ten minutes and ends with a detailed report. Your answers never leave this device.
+            Every assessment is free and ends with a detailed report. Your answers never leave this device.
           </p>
         </div>
         <AssessmentExplorer key={initial} initial={initial} />

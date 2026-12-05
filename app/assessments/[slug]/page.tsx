@@ -1,25 +1,49 @@
 import type { Metadata } from "next"
-import { Clock, ListChecks } from "lucide-react"
+import { Hash, ListChecks } from "lucide-react"
 import { notFound } from "next/navigation"
 import { MorphBlob } from "@/components/morph-blob"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 import { StartActions } from "@/components/start-actions"
 import { assessments, categoryLabel, getAssessment, questionTypeSummary } from "@/lib/assessments"
+import { moduleCodeForSlug, slugFromParam } from "@/lib/module-codes"
 
 export function generateStaticParams() {
-  return assessments.map((a) => ({ slug: a.slug }))
+  const codes = assessments.map((a) => ({ slug: moduleCodeForSlug(a.slug) ?? a.slug }))
+  const slugs = assessments.map((a) => ({ slug: a.slug }))
+  return [...codes, ...slugs]
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params
-  const a = getAssessment(slug)
+  const { slug: param } = await params
+  const realSlug = slugFromParam(param) ?? param
+  const a = getAssessment(realSlug)
   return a ? { title: `${a.title} assessment`, description: a.description } : {}
 }
 
+async function getBankMeta(code: string) {
+  try {
+    const base = (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/$/, "")
+    const res = await fetch(`${base}/api/${code}`, { cache: "no-store" })
+    if (!res.ok) return null
+    const data = await res.json()
+    const domains = Array.from(new Set((data.questions || []).map((q: any) => q.domain).filter(Boolean))) as string[]
+    return { count: data.total_questions ?? 0, domains }
+  } catch {
+    return null
+  }
+}
+
 export default async function AssessmentIntro({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+  const { slug: param } = await params
+  const slug = slugFromParam(param) ?? param
   const a = getAssessment(slug)
   if (!a) notFound()
+
+  const code = moduleCodeForSlug(slug)
+  const bankMeta = code ? await getBankMeta(code) : null
+  const count = bankMeta?.count || (a.questionCount ?? a.questions.length)
+  const domainLabels = (bankMeta?.domains?.length ? bankMeta!.domains : []).map((d) => d.replaceAll("_", " ")).map((d) => d.charAt(0).toUpperCase() + d.slice(1))
+  const typeLabels = domainLabels.length ? domainLabels : questionTypeSummary(a)
 
   return (
     <>
@@ -37,16 +61,14 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
             <h1 className="text-balance text-5xl font-semibold tracking-tight md:text-7xl">{a.title}</h1>
             <p className="text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{a.description}</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <Clock className="size-4" aria-hidden="true" />
-                About {a.minutes} minutes
-              </span>
-              <span className="flex items-center gap-2">
-                <ListChecks className="size-4" aria-hidden="true" />
-                {a.questions.length} questions · {questionTypeSummary(a).join(", ")}
+              <span className="flex items-start gap-2">
+                <ListChecks className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {count} questions · {typeLabels.join(", ")}
+                </span>
               </span>
             </div>
-            <StartActions slug={a.slug} total={a.questions.length} />
+            <StartActions slug={a.slug} total={count} />
           </div>
 
           <section aria-labelledby="discover" className="grid gap-4 md:grid-cols-3">
