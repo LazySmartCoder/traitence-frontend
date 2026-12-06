@@ -16,6 +16,14 @@ const submissionKey = (slug: string) => `${PREFIX}:submission:${slug}`
 const receiptKey = (slug: string) => `${PREFIX}:receipt:${slug}`
 const paymentKey = (slug: string) => `${PREFIX}:payment:${slug}`
 const EMAIL_KEY = `${PREFIX}:email`
+const SESSION_KEY = `${PREFIX}:session`
+
+export interface Session {
+  email: string
+  token: string
+  createdAt: number
+  expiresAt: number
+}
 
 export interface SubmissionPayload {
   moduleSlug: string
@@ -31,7 +39,7 @@ export interface PaymentReceipt {
   paymentId: string
   email: string
   paidAt: number
-  submissionId: number | string | null
+  purchaseId: number | string | null
 }
 
 const listeners = new Set<() => void>()
@@ -122,6 +130,24 @@ export const clearPaymentReceipt = (slug: string) => write(paymentKey(slug), nul
 
 export const loadEmail = () => parse<string>(read(EMAIL_KEY))
 export const saveEmail = (email: string) => write(EMAIL_KEY, email)
+
+export function loadSession(): Session | null {
+  const session = parse<Session>(read(SESSION_KEY))
+  if (!session) return null
+  if (!session.email || !session.token || session.expiresAt <= Date.now()) {
+    write(SESSION_KEY, null)
+    return null
+  }
+  return session
+}
+
+export function saveSession(session: Session) {
+  write(SESSION_KEY, session)
+  saveEmail(session.email)
+}
+
+export const clearSession = () => write(SESSION_KEY, null)
+export const useSession = () => useKey<Session>(SESSION_KEY)
 
 export function useHydrated() {
   return useSyncExternalStore(

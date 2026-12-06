@@ -4,27 +4,27 @@
   | "MR" | "SM" | "DSC" | "CSE" | "FA"
   | "RI" | "LP" | "EM" | "AM" | "CLO";
 
-export const MODULES: { n: number; name: string; code: ModuleCode; slug: string }[] = [
-  { n: 1,  name: "Intelligence Quotient",     code: "IQ",  slug: "logical-reasoning" },
-  { n: 2,  name: "Emotional Intelligence",    code: "EQ",  slug: "emotional-intelligence" },
-  { n: 3,  name: "Social Intelligence",       code: "SQ",  slug: "verbal-insight" },
-  { n: 4,  name: "Creative Intelligence",     code: "CQ",  slug: "pattern-spatial" },
-  { n: 5,  name: "Decision-Making Ability",   code: "DMA", slug: "decision-making" },
-  { n: 6,  name: "Psychological Profile",     code: "PSY", slug: "numerical-reasoning" },
-  { n: 7,  name: "Personality Assessment",    code: "PA",  slug: "big-five" },
-  { n: 8,  name: "Behavioural Assessment",    code: "BA",  slug: "communication-style" },
-  { n: 9,  name: "Character Assessment",      code: "CA",  slug: "growth-mindset" },
-  { n: 10, name: "Dark Personality Traits",   code: "DPT", slug: "conflict-style" },
-  { n: 11, name: "Mental Resilience",         code: "MR",  slug: "resilience" },
-  { n: 12, name: "Stress Management",         code: "SM",  slug: "stress-response" },
-  { n: 13, name: "Discipline & Self-Control", code: "DSC", slug: "habits-discipline" },
-  { n: 14, name: "Confidence & Self-Esteem",  code: "CSE", slug: "self-worth" },
-  { n: 15, name: "Focus & Attention",         code: "FA",  slug: "focus-attention" },
-  { n: 16, name: "Relationship Intelligence", code: "RI",  slug: "attachment-style" },
-  { n: 17, name: "Leadership Potential",      code: "LP",  slug: "social-energy" },
-  { n: 18, name: "Entrepreneurial Mindset",   code: "EM",  slug: "creative-style" },
-  { n: 19, name: "Ambition & Motivation",     code: "AM",  slug: "grit" },
-  { n: 20, name: "Career & Life Orientation", code: "CLO", slug: "values-compass" },
+export const MODULES: { n: number; name: string; code: ModuleCode; slug: string; questionCount: number }[] = [
+  { n: 1,  name: "Intelligence Quotient",     code: "IQ",  slug: "logical-reasoning", questionCount: 50 },
+  { n: 2,  name: "Emotional Intelligence",    code: "EQ",  slug: "emotional-intelligence", questionCount: 40 },
+  { n: 3,  name: "Social Intelligence",       code: "SQ",  slug: "verbal-insight", questionCount: 30 },
+  { n: 4,  name: "Creative Intelligence",     code: "CQ",  slug: "pattern-spatial", questionCount: 30 },
+  { n: 5,  name: "Decision-Making Ability",   code: "DMA", slug: "decision-making", questionCount: 40 },
+  { n: 6,  name: "Psychological Profile",     code: "PSY", slug: "numerical-reasoning", questionCount: 60 },
+  { n: 7,  name: "Personality Assessment",    code: "PA",  slug: "big-five", questionCount: 50 },
+  { n: 8,  name: "Behavioural Assessment",     code: "BA",  slug: "communication-style", questionCount: 40 },
+  { n: 9,  name: "Character Assessment",      code: "CA",  slug: "growth-mindset", questionCount: 40 },
+  { n: 10, name: "Dark Personality Traits",   code: "DPT", slug: "conflict-style", questionCount: 30 },
+  { n: 11, name: "Mental Resilience",         code: "MR",  slug: "resilience", questionCount: 30 },
+  { n: 12, name: "Stress Management",          code: "SM",  slug: "stress-response", questionCount: 20 },
+  { n: 13, name: "Discipline & Self-Control",  code: "DSC", slug: "habits-discipline", questionCount: 30 },
+  { n: 14, name: "Confidence & Self-Esteem",   code: "CSE", slug: "self-worth", questionCount: 30 },
+  { n: 15, name: "Focus & Attention",          code: "FA",  slug: "focus-attention", questionCount: 20 },
+  { n: 16, name: "Relationship Intelligence",  code: "RI",  slug: "attachment-style", questionCount: 40 },
+  { n: 17, name: "Leadership Potential",       code: "LP",  slug: "social-energy", questionCount: 40 },
+  { n: 18, name: "Entrepreneurial Mindset",    code: "EM",  slug: "creative-style", questionCount: 40 },
+  { n: 19, name: "Ambition & Motivation",      code: "AM",  slug: "grit", questionCount: 30 },
+  { n: 20, name: "Career & Life Orientation",  code: "CLO", slug: "values-compass", questionCount: 30 },
 ];
 
 export const CODE_BY_SLUG: Record<string, ModuleCode> = Object.fromEntries(

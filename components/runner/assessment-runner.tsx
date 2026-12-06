@@ -26,10 +26,15 @@ import { LikertScale } from "./likert-scale"
 import { OpenInput } from "./open-input"
 import { OptionList } from "./option-list"
 import { IntelligenceCognitiveRunner } from "./intelligence-cognitive-runner"
+import { ModuleRunner } from "./module-runner"
 
 export function AssessmentRunner({ assessment }: { assessment: Assessment }) {
-  if (assessment.slug === "logical-reasoning" || assessment.slug === "intelligence-cognitive") {
+  const code = moduleCodeForSlug(assessment.slug)
+  if (assessment.slug === "logical-reasoning" || assessment.slug === "intelligence-cognitive" || code === "IQ") {
     return <IntelligenceCognitiveRunner assessment={assessment} />
+  }
+  if (code) {
+    return <ModuleRunner code={code} name={assessment.title} slug={assessment.slug} />
   }
   const hydrated = useHydrated()
   if (!hydrated) {

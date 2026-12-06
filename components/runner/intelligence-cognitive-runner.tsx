@@ -3,12 +3,13 @@
 import { AnimatePresence, motion } from "motion/react"
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { Assessment } from "@/lib/assessments"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 import { moduleCodeForSlug } from "@/lib/module-codes"
-import { clearProgress, loadProgress, saveProgress } from "@/lib/store"
+import { clearProgress, loadEmail, loadProgress, saveProgress, saveResult } from "@/lib/store"
 import { API_BASE_URL } from "@/lib/api-config"
 
 type IQQuestion = {
@@ -25,20 +26,25 @@ type IQQuestion = {
 type IQResponse = { module: string; title: string; duration_minutes: number | null; total_questions: number; questions: IQQuestion[] }
 
 const KEY = (slug: string) => `traitence:iq-bank:${slug}`
+const TIME_KEY = (slug: string) => `traitence:iq-times:${slug}`
+const STIM_SECONDS = 10
 
 export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assessment }) {
   const { slug } = assessment
   const code = moduleCodeForSlug(slug) ?? slug
+  const router = useRouter()
   const [data, setData] = useState<IQResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [times, setTimes] = useState<Record<number, number>>({})
   const [input, setInput] = useState("")
-  const [showStim, setShowStim] = useState(true)
-  const [stimLeft, setStimLeft] = useState<number | null>(null)
-  const [elapsed, setElapsed] = useState(0)
-  const [done, setDone] = useState(false)
+  const [phase, setPhase] = useState<"memorize" | "question">("question")
+  const [stimLeft, setStimLeft] = useState(STIM_SECONDS)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitErr, setSubmitErr] = useState<string | null>(null)
+  const enteredAt = useRef<number>(Date.now())
 
   useEffect(() => {
     let mounted = true
@@ -51,13 +57,15 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         setData(json)
         const savedRaw = typeof window !== "undefined" ? window.localStorage.getItem(KEY(slug)) : null
         const saved = savedRaw ? JSON.parse(savedRaw) : null
+        const timeRaw = typeof window !== "undefined" ? window.localStorage.getItem(TIME_KEY(slug)) : null
+        const savedTimes = timeRaw ? JSON.parse(timeRaw) : null
         const storeP = loadProgress(slug)
-        const source = saved || (storeP ? { answers: storeP.answers, index: storeP.index, elapsed: 0 } : null)
+        const source = saved || (storeP ? { answers: storeP.answers, index: storeP.index } : null)
         if (source) {
           setAnswers((source.answers || {}) as Record<number, string>)
           setIndex(Math.min(source.index || 0, (json.questions?.length || 1) - 1))
-          setElapsed(typeof (source as any).elapsed === "number" ? (source as any).elapsed : 0)
         }
+        if (savedTimes && typeof savedTimes === "object") setTimes(savedTimes as Record<number, number>)
       } catch (e: any) {
         if (mounted) setErr(e.message || "Failed to load questions")
       } finally { if (mounted) setLoading(false) }
@@ -70,43 +78,102 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
 
   // persist
   useEffect(() => {
-    if (!data || done) return
-    window.localStorage.setItem(KEY(slug), JSON.stringify({ answers, index, elapsed }))
+    if (!data || submitting) return
+    window.localStorage.setItem(KEY(slug), JSON.stringify({ answers, index }))
+    window.localStorage.setItem(TIME_KEY(slug), JSON.stringify(times))
     saveProgress(slug, { answers: answers as any, index, updatedAt: Date.now() })
-  }, [answers, index, elapsed, data, done, slug])
+  }, [answers, index, times, data, submitting, slug])
 
-  // overall timer (count up, unlimited)
-
-  // stimulus timer for questions that have memorize_before
-  useEffect(() => {
-    if (!q?.memorize_before) { setShowStim(false); setStimLeft(null); return }
-    setShowStim(true)
-    setStimLeft(q.memorize_before.display_seconds)
+  // memorize screen
+  useLayoutEffect(() => {
+    if (!q?.memorize_before) { setPhase("question"); return }
+    setStimLeft(STIM_SECONDS)
+    setPhase("memorize")
   }, [q?.number])
 
   useEffect(() => {
-    if (!showStim || stimLeft === null) return
-    if (stimLeft <= 0) { setShowStim(false); return }
-    const t = setInterval(() => setStimLeft((s) => (s === null ? s : s <= 1 ? 0 : s - 1)), 1000)
+    if (phase !== "memorize") return
+    if (stimLeft <= 0) { setPhase("question"); enteredAt.current = Date.now(); return }
+    const t = setInterval(() => setStimLeft((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(t)
-  }, [showStim, stimLeft])
+  }, [phase, stimLeft])
 
-  useEffect(() => { setInput(answers[q?.number ?? -1] ?? "") }, [q?.number, answers])
+  useEffect(() => { setInput(answers[q?.number ?? -1] ?? ""); enteredAt.current = Date.now() }, [q?.number])
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers])
+
+  const recordTime = (num: number) => {
+    const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
+    setTimes((prev) => ({ ...prev, [num]: Math.round(((prev[num] || 0) + delta) * 10) / 10 }))
+  }
 
   const commit = (val: string) => {
     if (!q) return
     setAnswers((a) => ({ ...a, [q.number]: val }))
   }
-  const goNext = () => {
-    if (!q) return
-    const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
-    if (val) commit(val)
-    if (index + 1 >= total) { setDone(true); window.localStorage.removeItem(KEY(slug)); clearProgress(slug) }
-    else setIndex((i) => i + 1)
+
+  const finish = async (finalAnswers: Record<number, string>, finalTimes: Record<number, number>) => {
+    setSubmitting(true)
+    setSubmitErr(null)
+    try {
+      const email = loadEmail() || ""
+      const res = await fetch(`${API_BASE_URL}/api/assessments/iq/submit/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          module_id: "IQ",
+          module_name: data?.title || "Intelligence & Cognitive Ability",
+          answers: finalAnswers,
+          response_times: finalTimes,
+          memory_responses: {},
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json?.detail || `Could not save results (${res.status})`)
+
+      // persist for the results UI
+      const resultPayload = {
+        slug,
+        completedAt: Date.now(),
+        overall: Math.round(json?.result?.overall?.weighted_cognitive_score ?? 0),
+        dimensions: Object.entries(json?.result?.domains || {}).map(([key, v]: any) => ({
+          key,
+          label: v.label,
+          score: Math.round(v.score ?? 0),
+          band: (v.score ?? 0) >= 67 ? "high" : (v.score ?? 0) <= 40 ? "low" : "balanced",
+        })),
+        reflections: [],
+        iq: json.result,
+        scoreId: json.score_id ?? null,
+      }
+      saveResult(slug, resultPayload as any)
+      window.localStorage.setItem(`traitence:iq-result:${slug}`, JSON.stringify(json))
+      window.localStorage.removeItem(KEY(slug))
+      window.localStorage.removeItem(TIME_KEY(slug))
+      clearProgress(slug)
+      router.replace(`/assessments/${code}/results`)
+    } catch (e: any) {
+      setSubmitErr(e.message || "Could not submit assessment")
+      setSubmitting(false)
+    }
   }
-  const goBack = () => setIndex((i) => Math.max(0, i - 1))
+
+  const goNext = () => {
+    if (!q || submitting) return
+    const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
+    const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
+    if (val) commit(val)
+    const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
+    const nextTimes = { ...times, [q.number]: Math.round(((times[q.number] || 0) + delta) * 10) / 10 }
+    setTimes(nextTimes)
+    if (index + 1 >= total) {
+      void finish(nextAnswers, nextTimes)
+      return
+    }
+    setIndex((i) => i + 1)
+  }
+  const goBack = () => { if (q) recordTime(q.number); setIndex((i) => Math.max(0, i - 1)) }
 
   const currentAnswered = q ? (q.options?.length ? !!answers[q.number] : input.trim().length > 0 || !!answers[q.number]) : false
 
@@ -132,7 +199,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
           <span>{total} questions</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary transition-all" style={{ width: total ? `${((index + (done ? 1 : 0)) / total) * 100}%` : "0%" }} />
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: total ? `${((index + (submitting ? 1 : 0)) / total) * 100}%` : "0%" }} />
         </div>
       </div>
 
@@ -141,40 +208,35 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
           {loading ? (
             <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-4 text-muted-foreground">
               <MorphBlob seed={assessment.seed} className="size-14" />
-              <p>Loading questions…</p>
+              <p>Loading questions.</p>
             </motion.div>
           ) : err ? (
             <motion.div key="err" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-border bg-card p-6">
               <p className="text-sm text-red-600">{err}</p>
               <p className="mt-2 text-xs text-muted-foreground">Make sure the backend is running and NEXT_PUBLIC_API_BASE points to it.</p>
             </motion.div>
-          ) : done ? (
-            <motion.section key="done" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
-              <span className="w-fit rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">Completed</span>
-              <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Responses recorded.</h1>
-              <p className="text-muted-foreground">You answered {answeredCount} of {total} questions.</p>
-              <div className="flex gap-3">
-                <Link href="/assessments" className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">Back to assessments <ArrowRight className="size-4" /></Link>
-                <button onClick={() => { setDone(false); setIndex(0); setAnswers({}); window.localStorage.removeItem(KEY(slug)); clearProgress(slug); setElapsed(0) }} className="rounded-full border border-border px-6 py-3 text-sm font-medium">Restart</button>
-              </div>
-            </motion.section>
           ) : q ? (
+            q.memorize_before && phase === "memorize" ? (
+              <motion.section key={`${q.number}-memorize`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 220, damping: 28 }} className="flex flex-col items-center gap-8 text-center">
+                <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">Memorize</span>
+                <p className="max-w-md text-balance text-lg text-muted-foreground">Remember this number. You&apos;ll be asked about it on the next screen.</p>
+                <div className="w-full rounded-3xl border border-border bg-card px-6 py-14">
+                  <p className="text-5xl font-semibold tabular-nums tracking-[0.2em] md:text-7xl">{q.memorize_before.text}</p>
+                </div>
+                <div className="flex w-full max-w-sm flex-col gap-3">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary transition-all duration-1000 ease-linear" style={{ width: `${(stimLeft / STIM_SECONDS) * 100}%` }} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">Revealing the question in <span className="font-semibold tabular-nums text-foreground">{stimLeft}s</span></p>
+                </div>
+              </motion.section>
+            ) : (
             <motion.section key={q.number} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ type: "spring", stiffness: 220, damping: 28 }} className="flex flex-col gap-8">
               <div className="flex items-center gap-3 text-sm">
                 <span className="font-semibold tabular-nums">{String(index + 1).padStart(2, "0")}<span className="text-muted-foreground"> / {String(total).padStart(2, "0")}</span></span>
                 <span className="h-px w-8 bg-border" aria-hidden="true" />
                 <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground capitalize">{q.domain.replaceAll("_", " ")}</span>
               </div>
-
-              {q.memorize_before && showStim && (
-                <div className="rounded-3xl border border-border bg-card p-8 text-center">
-                  <p className="text-xs font-medium text-muted-foreground mb-4">Memorize this ({stimLeft ?? q.memorize_before.display_seconds}s)</p>
-                  <p className="text-4xl md:text-6xl font-semibold tracking-[0.18em]">{q.memorize_before.text}</p>
-                  <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((stimLeft ?? 0) / Math.max(1, q.memorize_before.display_seconds)) * 100}%` }} />
-                  </div>
-                </div>
-              )}
 
               <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight md:text-4xl">{q.question}</h1>
 
@@ -201,19 +263,21 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
                     placeholder="Your answer" className="block w-full bg-transparent px-5 pb-5 pt-3 text-xl font-medium outline-none placeholder:text-muted-foreground/50" />
                 </div>
               )}
+              {submitErr && <p className="text-sm text-red-600">{submitErr}</p>}
             </motion.section>
+            )
           ) : null}
         </AnimatePresence>
       </main>
 
       <footer className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 pb-6">
-        <button type="button" onClick={goBack} disabled={index === 0 || loading || !!err || done} className="flex items-center gap-2 rounded-full px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:opacity-30">
+        <button type="button" onClick={goBack} disabled={index === 0 || loading || !!err || submitting || phase === "memorize"} className="flex items-center gap-2 rounded-full px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:opacity-30">
           <ArrowLeft className="size-4" aria-hidden="true" /> Back
         </button>
-        <p className="hidden md:block text-xs text-muted-foreground">{total} questions</p>
-        {!done && !loading && !err && (
-          <button type="button" onClick={goNext} disabled={!currentAnswered} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
-            {index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
+        <p className="hidden md:block text-xs text-muted-foreground">{submitting ? "Calculating your results..." : `${total} questions`}</p>
+        {!loading && !err && phase !== "memorize" && (
+          <button type="button" onClick={goNext} disabled={!currentAnswered || submitting} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
+            {submitting ? "Saving..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
           </button>
         )}
       </footer>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import type { Assessment } from "@/lib/assessments"
 import { sourceSlugFor } from "@/lib/assessments"
 import type { SubmissionPayload } from "@/lib/store"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 import {
   loadEmail,
   loadSubmissionPayload,
@@ -21,7 +22,10 @@ interface RazorpayResponse {
 }
 
 interface RazorpayOrderResponse {
-  order_id: string
+  order_id?: string
+  already_purchased?: boolean
+  purchase_id?: number
+  email?: string
   amount: number
   currency: string
   key_id: string
@@ -75,6 +79,8 @@ export function PaymentGate({
 }) {
   const hydrated = useHydrated()
   const result = useResult(assessment.slug)
+  const scoreId = result?.scoreId
+  const moduleId = moduleCodeForSlug(assessment.slug)
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState<Status>("idle")
   const [error, setError] = useState("")
@@ -110,7 +116,7 @@ export function PaymentGate({
         paymentId: response.razorpay_payment_id,
         email: savedEmail,
         paidAt: Date.now(),
-        submissionId: data.submission_id ?? null,
+        purchaseId: data.purchase_id ?? null,
       })
       setPending(null)
       setStatus("idle")
@@ -124,6 +130,11 @@ export function PaymentGate({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!result) return
+    if (!scoreId) {
+      setStatus("error")
+      setError("This result has no saved score to purchase. Please complete the assessment again.")
+      return
+    }
     setStatus("creating")
     setError("")
     setPending(null)
@@ -143,6 +154,8 @@ export function PaymentGate({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
+          score_id: scoreId,
+          module_id: moduleId,
           module_slug: payload.moduleSlug,
           source_slug: payload.sourceSlug,
           module_title: payload.moduleTitle,
@@ -152,6 +165,13 @@ export function PaymentGate({
         }),
       })
       const order = (await response.json().catch(() => ({}))) as RazorpayOrderResponse
+      if (response.ok && order?.already_purchased) {
+        const savedEmail = typeof order.email === "string" ? order.email : email
+        saveEmail(savedEmail)
+        setStatus("idle")
+        onPaid(savedEmail)
+        return
+      }
       if (!response.ok || !order?.order_id) {
         throw new Error(detailFrom(order, "Could not start the payment. Please try again."))
       }
@@ -226,9 +246,14 @@ export function PaymentGate({
           placeholder="you@example.com"
           className="w-full rounded-full border border-border bg-background px-5 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40"
         />
+        {!scoreId && (
+          <p role="alert" className="text-sm text-red-600">
+            This result has no saved score to purchase. Please complete the assessment again.
+          </p>
+        )}
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || !scoreId}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 font-medium text-background transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}

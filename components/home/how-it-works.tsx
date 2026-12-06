@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { Brain, CircleUser, HeartPulse, Route, Shield } from "lucide-react"
 import { categories } from "@/lib/assessments"
 import { MorphBlob } from "../morph-blob"
@@ -36,10 +35,7 @@ export function HowItWorks() {
             const Icon = ICONS[c.id]
             return (
               <li key={c.id}>
-                <Link
-                  href={`/assessments?category=${c.id}`}
-                  className="group relative flex h-full min-h-56 flex-col gap-5 overflow-hidden rounded-3xl border border-background/15 p-5 transition-colors hover:border-accent"
-                >
+                <div className="relative flex h-full min-h-56 flex-col gap-5 overflow-hidden rounded-3xl border border-background/15 p-5">
                   <span className="relative flex size-14 items-center justify-center">
                     <MorphBlob seed={SEEDS[i]} duration={6 + i} className="absolute inset-0 size-14" />
                     <Icon className="relative size-6 text-foreground/75" aria-hidden="true" />
@@ -48,7 +44,7 @@ export function HowItWorks() {
                     <h3 className="text-xl font-semibold">{c.label}</h3>
                     <p className="text-sm leading-relaxed text-background/75">{MEANINGS[c.id] ?? c.blurb}</p>
                   </div>
-                </Link>
+                </div>
               </li>
             )
           })}

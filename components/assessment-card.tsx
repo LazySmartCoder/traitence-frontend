@@ -7,7 +7,7 @@ import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { blobPath } from "@/lib/blob"
 import type { AssessmentResult } from "@/lib/scoring"
 import type { Progress } from "@/lib/store"
-import { moduleCodeForSlug } from "@/lib/module-codes"
+import { MODULE_BY_CODE, moduleCodeForSlug } from "@/lib/module-codes"
 
 interface Props {
   assessment: Assessment
@@ -16,7 +16,7 @@ interface Props {
 
 export function AssessmentCard({ assessment: a, record }: Props) {
   const code = moduleCodeForSlug(a.slug)
-  const total = a.questionCount ?? a.questions.length
+  const total = code ? MODULE_BY_CODE[code].questionCount : a.questionCount ?? a.questions.length
   const status = record?.progress
     ? `Resume · ${Object.keys(record.progress.answers).length}/${total}`
     : record?.result

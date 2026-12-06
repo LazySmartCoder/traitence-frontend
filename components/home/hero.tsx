@@ -1,9 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react"
-import { ArrowRight } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { ExploreLink } from "../explore-link"
 import { ParticleField } from "../particle-field"
 
 const WORDS = ["think", "feel", "decide", "connect", "grow"]
@@ -17,8 +15,6 @@ export function Hero() {
   const fieldScale = useTransform(scrollYProgress, [0, 1], [1, 1.18])
   const fieldOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0])
   const contentY = useTransform(scrollYProgress, [0, 1], [0, -60])
-  const revealOpacity = useTransform(scrollYProgress, [0.06, 0.3], [0, 1])
-  const revealY = useTransform(scrollYProgress, [0.06, 0.3], [28, 0])
 
   useEffect(() => {
     const t = setInterval(() => setI((n) => (n + 1) % WORDS.length), 3200)
@@ -70,24 +66,6 @@ export function Hero() {
             <span className="sr-only">think, feel, decide, connect and grow</span>
           </span>
         </h1>
-
-        <motion.p
-          style={{ opacity: revealOpacity, y: revealY }}
-          className="max-w-xl text-pretty text-base leading-relaxed text-muted-foreground md:text-lg"
-        >
-          Research-informed assessments across intelligence, personality, psychology, behaviour and mental strength — each
-          ending in a detailed, personal report you can act on.
-        </motion.p>
-
-        <motion.div
-          style={{ opacity: revealOpacity, y: revealY }}
-          className="flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center"
-        >
-          <ExploreLink className="group flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5">
-            Decode Me
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </ExploreLink>
-        </motion.div>
       </motion.div>
     </section>
   )
