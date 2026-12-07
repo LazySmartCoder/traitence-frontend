@@ -1,5 +1,2 @@
-const FALLBACK_API_BASE_URL = "https://traitence-backend.vercel.app"
-
-const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim()
-
-export const API_BASE_URL = (configured || FALLBACK_API_BASE_URL).replace(/\/+$/, "")
+// export const API_BASE_URL = "http://127.0.0.1:8000".replace(/\/+$/, "")
+export const API_BASE_URL = "https://traitence-backend.vercel.app".replace(/\/+$/, "")
