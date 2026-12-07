@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ResultsView } from "@/components/results/results-view"
+import { ResultsGate } from "@/components/results/results-gate"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 import { assessments, getAssessment } from "@/lib/assessments"
 import { moduleCodeForSlug, slugFromParam } from "@/lib/module-codes"
@@ -27,7 +28,9 @@ export default async function ResultsPage({ params }: { params: Promise<{ slug: 
     <>
       <SiteHeader />
       <main>
-        <ResultsView assessment={a} />
+        <ResultsGate assessment={a}>
+          <ResultsView assessment={a} />
+        </ResultsGate>
       </main>
       <SiteFooter />
     </>

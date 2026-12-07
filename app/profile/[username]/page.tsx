@@ -1,13 +1,6 @@
-﻿import { SiteFooter, SiteHeader } from "@/components/site-header"
-import { ProfileView } from "@/components/profile/profile-view"
+﻿import { redirect } from "next/navigation"
 
 export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params
-  return (
-    <>
-      <SiteHeader />
-      <main><ProfileView username={decodeURIComponent(username)} /></main>
-      <SiteFooter />
-    </>
-  )
+  redirect(`/u/${encodeURIComponent(decodeURIComponent(username))}`)
 }

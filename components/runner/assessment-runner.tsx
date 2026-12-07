@@ -316,9 +316,9 @@ function Runner({ assessment }: { assessment: Assessment }) {
           Back
         </button>
         <p className="hidden text-xs text-muted-foreground md:block">
-          {question.type === "likert" && "Press 1â€“5 to answer Â· Enter to continue"}
-          {(question.type === "mcq" || question.type === "choice") && "Press Aâ€“D to answer Â· Enter to continue"}
-          {question.type === "open" && `${assessment.title} Â· ${categoryLabel(assessment.category)}`}
+          {question.type === "likert" && "Press 1\u20135 to answer \u00B7 Enter to continue"}
+          {(question.type === "mcq" || question.type === "choice") && "Press A\u2013D to answer \u00B7 Enter to continue"}
+          {question.type === "open" && `${assessment.title} \u00B7 ${categoryLabel(assessment.category)}`}
         </p>
         <motion.button
           type="button"
@@ -373,7 +373,7 @@ function Composing({ seed }: { seed: number }) {
           exit={{ opacity: 0, y: -8 }}
           className="text-lg font-medium"
         >
-          {steps[step]}â€¦
+          {steps[step]}{"\u2026"}
         </motion.p>
       </AnimatePresence>
     </motion.div>

@@ -18,14 +18,12 @@ export function AssessmentCard({ assessment: a, record }: Props) {
   const code = moduleCodeForSlug(a.slug)
   const total = code ? MODULE_BY_CODE[code].questionCount : a.questionCount ?? a.questions.length
   const status = record?.progress
-    ? `Resume · ${Object.keys(record.progress.answers).length}/${total}`
-    : record?.result
-      ? "Report ready"
-      : null
+    ? `Resume \u00B7 ${Object.keys(record.progress.answers).length}/${total}`
+    : null
   return (
     <motion.div layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 220, damping: 26 }}>
       <Link
-        href={record?.result && !record.progress ? `/assessments/${code ?? a.slug}/results` : `/assessments/${code ?? a.slug}`}
+        href={`/assessments/${code ?? a.slug}`}
         className="group relative flex h-full min-h-56 flex-col gap-4 overflow-hidden rounded-3xl border border-border bg-card p-6 transition-colors hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <svg

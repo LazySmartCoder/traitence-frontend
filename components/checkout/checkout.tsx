@@ -250,7 +250,7 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
       const res = await fetch(isSubscription ? "/api/verify-subscription" : "/api/verify-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(response),
+        body: JSON.stringify(isSubscription ? { ...response, email: email.trim() } : response),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.success) {
@@ -266,11 +266,6 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!email.trim()) return
-    if (plan === "report" && !result?.scoreId) {
-      setStatus("error")
-      setError("Complete the assessment first so your purchase can be linked to its saved score.")
-      return
-    }
     setStatus("creating")
     setError("")
     setPending(null)

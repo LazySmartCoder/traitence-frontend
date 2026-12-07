@@ -2,15 +2,18 @@
 
 import { motion } from "motion/react"
 import { ArrowRight, KeyRound, Loader2, Lock, Mail, RotateCw, ShieldCheck } from "lucide-react"
-import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useMemo, useState } from "react"
 import type { ReactNode } from "react"
-import { loadSession, saveEmail, saveSession, type Session } from "@/lib/store"
+import { saveEmail, saveSession, useHydrated, useSession, type Session } from "@/lib/store"
 
 const RESEND_SECONDS = 30
 
 interface ChallengeResponse {
   challenge?: string
   expires_in?: number
+  registered?: boolean
   detail?: string
 }
 
@@ -18,6 +21,7 @@ interface VerifyResponse {
   token?: string
   email?: string
   expires_in?: number
+  registered?: boolean
   detail?: string
 }
 
@@ -25,8 +29,20 @@ function messageFrom(data: { detail?: string }, fallback: string) {
   return typeof data?.detail === "string" ? data.detail : fallback
 }
 
-export function SessionGate({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null | undefined>(undefined)
+interface SessionGateProps {
+  children?: ReactNode
+  redirectTo?: string
+  requireRegistered?: boolean
+}
+
+export function SessionGate({ children, redirectTo, requireRegistered = false }: SessionGateProps) {
+  const router = useRouter()
+  const hydrated = useHydrated()
+  const stored = useSession()
+  const session = useMemo<Session | null>(() => {
+    if (!stored || !stored.email || !stored.token || stored.expiresAt <= Date.now()) return null
+    return stored
+  }, [stored])
   const [step, setStep] = useState<"email" | "otp">("email")
   const [email, setEmail] = useState("")
   const [challenge, setChallenge] = useState("")
@@ -34,12 +50,15 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [resendIn, setResendIn] = useState(0)
+  const [registered, setRegistered] = useState<boolean | null>(null)
 
   useEffect(() => {
-    const existing = loadSession()
-    if (existing) saveEmail(existing.email)
-    setSession(existing)
-  }, [])
+    if (session?.email) saveEmail(session.email)
+  }, [session])
+
+  useEffect(() => {
+    if (session && redirectTo) router.replace(redirectTo)
+  }, [session, redirectTo, router])
 
   useEffect(() => {
     if (resendIn <= 0) return
@@ -50,6 +69,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   async function requestCode(targetEmail: string) {
     setBusy(true)
     setError("")
+    setRegistered(null)
     try {
       const res = await fetch("/api/auth/request-otp", {
         method: "POST",
@@ -59,6 +79,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
       const data = (await res.json().catch(() => ({}))) as ChallengeResponse
       if (!res.ok || !data?.challenge) {
         throw new Error(messageFrom(data, "Could not generate a code. Please try again."))
+      }
+      const isRegistered = data.registered ?? null
+      setRegistered(isRegistered)
+      if (requireRegistered && isRegistered === false) {
+        setError("No account found for this email. Create one by taking an assessment.")
+        return
       }
       setChallenge(data.challenge)
       setOtp("")
@@ -94,6 +120,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
       if (!res.ok || !data?.token) {
         throw new Error(messageFrom(data, "That code did not work. Please try again."))
       }
+      const isRegistered = data.registered ?? registered
+      if (requireRegistered && isRegistered === false) {
+        setRegistered(false)
+        setError("No account found for this email. Create one by taking an assessment.")
+        return
+      }
       const next: Session = {
         email: data.email || email.trim(),
         token: data.token,
@@ -101,23 +133,26 @@ export function SessionGate({ children }: { children: ReactNode }) {
         expiresAt: Date.now() + (Number(data.expires_in) || 30 * 24 * 60 * 60) * 1000,
       }
       saveSession(next)
-      setSession(next)
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code did not work.")
+    } finally {
       setBusy(false)
     }
   }
 
-  if (session === undefined) {
+  if (!hydrated) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">Checking your session…</span>
+        <span className="sr-only">Checking your session...</span>
       </div>
     )
   }
 
-  if (session) return <>{children}</>
+  if (session) {
+    if (redirectTo) return null
+    return <>{children}</>
+  }
 
   return (
     <div className="relative overflow-hidden">
@@ -132,14 +167,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
           <div className="flex flex-col items-center gap-4 text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
               <Lock className="size-3.5" aria-hidden="true" />
-              Secure checkout
+              Secure sign-in
             </span>
             <h1 className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
               {step === "email" ? "Sign in to continue" : "Enter your code"}
             </h1>
             <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
               {step === "email"
-                ? "We use your email to save your results and send your report. No password needed."
+                ? "We use your email to sign you in and save your results. No password needed."
                 : (
                     <>
                       We sent a 6-digit code to{" "}
@@ -250,6 +285,16 @@ export function SessionGate({ children }: { children: ReactNode }) {
             <p role="alert" className="mt-4 text-sm text-red-600">
               {error}
             </p>
+          )}
+
+          {requireRegistered && registered === false && (
+            <Link
+              href="/#explore"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Take an assessment to create your account
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           )}
 
           <div className="mt-6 flex items-center justify-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground">

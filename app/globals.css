@@ -95,9 +95,26 @@
 }
 
 @media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff;
+  }
   header,
   footer,
   [data-print-hide] {
     display: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .viz-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

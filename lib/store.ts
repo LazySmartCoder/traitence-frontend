@@ -12,11 +12,18 @@ export interface Progress {
 const PREFIX = "traitence:v1"
 const progressKey = (slug: string) => `${PREFIX}:progress:${slug}`
 const resultKey = (slug: string) => `${PREFIX}:result:${slug}`
+const historyKey = (slug: string) => `${PREFIX}:history:${slug}`
 const submissionKey = (slug: string) => `${PREFIX}:submission:${slug}`
 const receiptKey = (slug: string) => `${PREFIX}:receipt:${slug}`
 const paymentKey = (slug: string) => `${PREFIX}:payment:${slug}`
 const EMAIL_KEY = `${PREFIX}:email`
 const SESSION_KEY = `${PREFIX}:session`
+
+export interface ResultSnapshot {
+  completedAt: number
+  overall: number
+  dimensions: { key: string; label: string; score: number }[]
+}
 
 export interface Session {
   email: string
@@ -92,6 +99,8 @@ function useKey<T>(key: string) {
 
 export const useProgress = (slug: string) => useKey<Progress>(progressKey(slug))
 export const useResult = (slug: string) => useKey<AssessmentResult>(resultKey(slug))
+export const useResultHistory = (slug: string) =>
+  useKey<ResultSnapshot[]>(historyKey(slug))
 
 export function useAllRecords(slugs: string[]) {
   const joined = useSyncExternalStore(
@@ -113,7 +122,27 @@ export function useAllRecords(slugs: string[]) {
 export const loadProgress = (slug: string) => parse<Progress>(read(progressKey(slug)))
 export const saveProgress = (slug: string, p: Progress) => write(progressKey(slug), p)
 export const clearProgress = (slug: string) => write(progressKey(slug), null)
-export const saveResult = (slug: string, r: AssessmentResult) => write(resultKey(slug), r)
+
+export const loadResultHistory = (slug: string): ResultSnapshot[] => {
+  const parsed = parse<ResultSnapshot[]>(read(historyKey(slug)))
+  return Array.isArray(parsed) ? parsed : []
+}
+
+function appendResultHistory(slug: string, r: AssessmentResult) {
+  if (!r || typeof r.completedAt !== "number") return
+  const snapshot: ResultSnapshot = {
+    completedAt: r.completedAt,
+    overall: typeof r.overall === "number" ? r.overall : 0,
+    dimensions: (r.dimensions || []).map((d) => ({ key: d.key, label: d.label, score: d.score })),
+  }
+  const existing = loadResultHistory(slug).filter((item) => item.completedAt !== snapshot.completedAt)
+  write(historyKey(slug), [...existing, snapshot].slice(-20))
+}
+
+export function saveResult(slug: string, r: AssessmentResult) {
+  write(resultKey(slug), r)
+  appendResultHistory(slug, r)
+}
 
 export const saveSubmissionPayload = (slug: string, p: SubmissionPayload) =>
   write(submissionKey(slug), p)
@@ -130,6 +159,7 @@ export const clearPaymentReceipt = (slug: string) => write(paymentKey(slug), nul
 
 export const loadEmail = () => parse<string>(read(EMAIL_KEY))
 export const saveEmail = (email: string) => write(EMAIL_KEY, email)
+export const clearEmail = () => write(EMAIL_KEY, null)
 
 export function loadSession(): Session | null {
   const session = parse<Session>(read(SESSION_KEY))

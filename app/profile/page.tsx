@@ -1,12 +1,5 @@
-﻿import { SiteFooter, SiteHeader } from "@/components/site-header"
-import { ProfileView } from "@/components/profile/profile-view"
+﻿import { redirect } from "next/navigation"
 
 export default function ProfileIndex() {
-  return (
-    <>
-      <SiteHeader />
-      <main><ProfileView /></main>
-      <SiteFooter />
-    </>
-  )
+  redirect("/you")
 }

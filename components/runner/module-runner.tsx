@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "@/components/morph-blob"
-import { clearProgress, loadEmail, loadProgress, saveProgress, saveResult } from "@/lib/store"
+import { clearProgress, loadEmail, loadProgress, loadSession, saveProgress, saveResult } from "@/lib/store"
 import { API_BASE_URL } from "@/lib/api-config"
+import { AssessmentBreak } from "./assessment-break"
 
 type Q = {
   number: number
@@ -21,6 +22,7 @@ type Q = {
 type BankResponse = { module: string; title: string; duration_minutes: number | null; total_questions: number; questions: Q[] }
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"]
+const BREAK_AFTER = 15
 
 export function ModuleRunner({ code, name, slug }: { code: string; name: string; slug: string }) {
   const router = useRouter()
@@ -36,6 +38,8 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
   const [dir, setDir] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [submitErr, setSubmitErr] = useState<string | null>(null)
+  const [phase, setPhase] = useState<"questions" | "break">("questions")
+  const [breakDone, setBreakDone] = useState(false)
   const enteredAt = useRef<number>(Date.now())
 
   useEffect(() => {
@@ -55,6 +59,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         if (source) {
           setAnswers((source.answers || {}) as Record<number, string>)
           setIndex(Math.min(source.index || 0, (json.questions?.length || 1) - 1))
+          if ((source.index || 0) >= BREAK_AFTER) setBreakDone(true)
         }
         if (savedTime) setTimes(JSON.parse(savedTime))
       } catch (e: any) {
@@ -103,6 +108,8 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         })),
         reflections: [],
         moduleResult: json.result,
+        report: json.report ?? null,
+        reportId: json.report_id ?? null,
         scoreId: json.score_id ?? null,
       }
       saveResult(slug, resultPayload as any)
@@ -116,23 +123,38 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
   }
 
   const goNext = () => {
-    if (!q || submitting) return
+    if (!q || submitting || phase !== "questions") return
     const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
     const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
     if (val) commit(val)
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
     const nextTimes = { ...times, [q.number]: Math.round(((times[q.number] || 0) + delta) * 10) / 10 }
     setTimes(nextTimes)
+    saveProgress(slug, { answers: nextAnswers as any, index, updatedAt: Date.now() })
+    if (index + 1 === BREAK_AFTER && total > BREAK_AFTER && !breakDone) {
+      if (loadSession()) {
+        setBreakDone(true)
+      } else {
+        setDir(1); setPhase("break"); return
+      }
+    }
     if (index + 1 >= total) { void finish(nextAnswers, nextTimes); return }
     setDir(1); setIndex((i) => i + 1)
   }
-  const goBack = () => { if (q) recordTime(q.number); setDir(-1); setIndex((i) => Math.max(0, i - 1)) }
+  const goBack = () => { if (phase !== "questions") return; if (q) recordTime(q.number); setDir(-1); setIndex((i) => Math.max(0, i - 1)) }
+  const resumeAfterBreak = () => {
+    setBreakDone(true)
+    setPhase("questions")
+    setDir(1)
+    setIndex(BREAK_AFTER)
+    enteredAt.current = Date.now()
+  }
 
   const currentAnswered = q ? (q.options?.length ? !!answers[q.number] : input.trim().length > 0 || !!answers[q.number]) : false
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (loading || err || submitting || !q) return
+      if (loading || err || submitting || !q || phase !== "questions") return
       const target = e.target as HTMLElement
       if (target.tagName === "TEXTAREA" || target.tagName === "INPUT") return
       if (q.options?.length) {
@@ -157,7 +179,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         <MorphBlob seed={131 + index} breathe={false} className="size-full" />
       </div>
       <header className="relative z-10 mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 pt-5">
-        <Link href="/assessments" className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground">
+        <Link href="/#explore" className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground">
           <span className="flex size-7 items-center justify-center rounded-full bg-background"><X className="size-4" aria-hidden="true" /></span>
           Save & exit
         </Link>
@@ -242,10 +264,76 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         {!loading && !err && (
           <motion.button type="button" onClick={goNext} disabled={!currentAnswered || submitting} whileTap={{ scale: 0.96 }}
             className={cn("flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all disabled:opacity-30", index + 1 === total && currentAnswered ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>
-            {submitting ? "Saving..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
+            {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
           </motion.button>
         )}
       </footer>
+
+      {phase === "break" && <AssessmentBreak moduleName={name} onContinue={resumeAfterBreak} />}
+
+      <AnimatePresence>{submitting && <ReportComposer code={code} />}</AnimatePresence>
     </div>
+  )
+}
+
+function ReportComposer({ code }: { code: string }) {
+  const steps = [
+    "Scoring your answers",
+    "Analysing response pacing",
+    "Writing your interpretation",
+    "Saving your report",
+  ]
+  const [step, setStep] = useState(0)
+  const seed = useMemo(() => code.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 97, [code])
+
+  useEffect(() => {
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), 2600)
+    return () => clearInterval(t)
+  }, [steps.length])
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-10 bg-foreground px-6 text-background"
+      role="status"
+      aria-live="polite"
+    >
+      <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-30" />
+      <motion.div
+        initial={{ scale: 0.4, rotate: -20 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 80, damping: 12 }}
+        className="relative size-44 md:size-52"
+      >
+        <MorphBlob seed={seed} duration={2.4} className="absolute inset-0 size-full" />
+        <MorphBlob seed={seed + 7} duration={3} fill="none" stroke="var(--accent)" className="absolute -inset-6 size-[calc(100%+3rem)]" />
+      </motion.div>
+      <div className="relative flex max-w-md flex-col items-center gap-3 text-center">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={step}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="text-lg font-medium md:text-xl"
+          >
+            {steps[step]}…
+          </motion.p>
+        </AnimatePresence>
+        <p className="text-sm leading-relaxed text-background/60">
+          Your personalised {code} report is being generated with TraitenceAI. This can take a minute — please keep this page open.
+        </p>
+        <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
+          {steps.map((_, i) => (
+            <span
+              key={i}
+              className={cn("h-1.5 rounded-full transition-all", i <= step ? "w-8 bg-accent" : "w-3 bg-background/25")}
+            />
+          ))}
+        </div>
+      </div>
+    </motion.div>
   )
 }

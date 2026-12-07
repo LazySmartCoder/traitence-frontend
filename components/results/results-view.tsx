@@ -1,17 +1,32 @@
-﻿"use client"
+"use client"
 
 import { motion } from "motion/react"
 import { ArrowRight, Lightbulb, Printer, RotateCcw } from "lucide-react"
 import Link from "next/link"
+import { useEffect, useState, type CSSProperties } from "react"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
+import { API_BASE_URL } from "@/lib/api-config"
 import { moduleCodeForSlug } from "@/lib/module-codes"
+import {
+  buildHeatCells,
+  buildResponseBuckets,
+  buildVizDimensions,
+  vizConfigFor,
+  type HistoryPoint,
+  type VizDimension,
+} from "@/lib/report-viz"
 import type { DimensionScore } from "@/lib/scoring"
-import { clearProgress, useHydrated, useResult } from "@/lib/store"
+import { clearProgress, loadEmail, useHydrated, useResult, useResultHistory } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 import { ScoreRing } from "./score-ring"
 import { TraitRadar } from "./trait-radar"
 import { IQResultsDashboard } from "./iq-results-dashboard"
+import { HorizontalBars } from "./charts/horizontal-bars"
+import { ResponseDistribution } from "./charts/response-distribution"
+import { QuestionHeatmap } from "./charts/question-heatmap"
+import { TraitSpectrum } from "./charts/trait-spectrum"
+import { ProgressChart } from "./charts/progress-chart"
 
 const BAND_LABEL: Record<DimensionScore["band"], string> = {
   high: "Pronounced",
@@ -28,6 +43,34 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const hydrated = useHydrated()
   const result = useResult(assessment.slug) as any
+  const aiReport = result?.report ?? null
+  const localHistory = useResultHistory(assessment.slug) ?? []
+  const [serverHistory, setServerHistory] = useState<HistoryPoint[] | null>(null)
+
+  useEffect(() => {
+    const email = loadEmail()
+    if (!email) return
+    let active = true
+    fetch(`${API_BASE_URL}/api/assessments/reports/${code}/history/?email=${encodeURIComponent(email)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json || !Array.isArray(json.history)) return
+        const points: HistoryPoint[] = json.history
+          .filter((item: any) => item && typeof item.completed_at === "string")
+          .map((item: any) => ({
+            completedAt: new Date(item.completed_at).getTime(),
+            overall: typeof item.overall_score === "number" ? item.overall_score : 0,
+            dimensions: item.domains ?? {},
+          }))
+        setServerHistory(points)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [code])
 
   if (!hydrated) return <div className="min-h-[60vh]" aria-busy="true" />
 
@@ -42,25 +85,92 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     )
   }
 
-  const dims = assessment.dimensions || []
-  const sorted = [...(result.dimensions || [])].sort((a: any, b: any) => b.score - a.score)
+  const viz = vizConfigFor(code)
+  const moduleResult = result.moduleResult ?? null
+  const perQuestion = Array.isArray(moduleResult?.per_question) ? moduleResult.per_question : []
+  const reportDims = aiReport?.dimensions ?? []
+  const parameters = aiReport?.parameters ?? []
+  const vizDims: VizDimension[] = buildVizDimensions(result.dimensions || [], reportDims, parameters, code)
+  const sorted = [...vizDims].sort((a, b) => b.score - a.score)
   const top = sorted[0]
   const bottom = sorted[sorted.length - 1]
+  const bipolarItems = vizDims.filter((dim) => dim.bipolar && (dim.poles.low || dim.poles.high))
+  const buckets = buildResponseBuckets(perQuestion, vizDims)
+  const cells = buildHeatCells(perQuestion)
+  const hasResponses = perQuestion.length > 0
+  const objectiveResponses = cells.some((cell) => cell.correct !== null)
+
+  const localPoints: HistoryPoint[] = localHistory.map((snapshot) => ({
+    completedAt: snapshot.completedAt,
+    overall: snapshot.overall,
+    dimensions: Object.fromEntries(snapshot.dimensions.map((dim) => [dim.key, dim.score])),
+  }))
+  const historyPoints = (serverHistory && serverHistory.length >= 2 ? serverHistory : localPoints)
+    .filter((point) => Number.isFinite(point.completedAt))
+    .sort((a, b) => a.completedAt - b.completedAt)
+  const historyReady = historyPoints.length >= 2
+  const previousPoint = historyReady ? historyPoints[historyPoints.length - 2] : null
+  const historyLabels = Object.fromEntries(vizDims.map((dim) => [dim.key, dim.label]))
+
   const normalizeDimensionKey = (key: string) => key.toLowerCase().replace(/[-\s]+/g, "_")
-  const dimMeta = (key: string) => dims.find((d: any) => normalizeDimensionKey(d.key) === normalizeDimensionKey(key))
   const isCognitive = !!result.correct
   const isIQ = assessment.slug === "logical-reasoning" && !!result.iq
   const ringValue = isCognitive ? result.overall : (top?.score ?? 0)
   const ringLabel = isCognitive ? `${result.correct?.right} of ${result.correct?.total} correct` : (top?.label ?? "Overall")
 
-  const summary = isIQ
-    ? `Weighted cognitive score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "—")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "—")}. This is a descriptive performance report, not a standardized IQ or percentile.`
+  const baseSummary = isIQ
+    ? `Weighted cognitive score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "\u2014")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "\u2014")}. This is a descriptive performance report, not a standardized IQ or percentile.`
     : isCognitive
-    ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "—"} (${bottom?.score ?? 0}) offers the most room to grow.`
-    : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
+    ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "\u2014"} (${bottom?.score ?? 0}) offers the most room to grow.`
+    : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
+  const summary = (aiReport?.summary as string | undefined) || baseSummary
+
+  const radarData = vizDims.map((dim) => ({
+    label: dim.label,
+    score: dim.score,
+    previous: previousPoint ? previousPoint.dimensions[dim.key] ?? null : null,
+  }))
+
+  const emphasis = viz.emphasis === "spectrum" && !bipolarItems.length ? "bars" : viz.emphasis
+
+  const radarCard = (
+    <div className="viz-card flex flex-col gap-2 rounded-3xl bg-card p-6">
+      <h3 className="text-xl font-semibold tracking-tight">Dimension map</h3>
+      <p className="text-sm text-muted-foreground">
+        Each axis runs from 0 at the centre to 100 at the edge.
+        {previousPoint ? " The dashed line is your previous attempt." : ""}
+      </p>
+      <TraitRadar data={radarData} accent={viz.accent} soft={viz.soft} />
+    </div>
+  )
+
+  const barsCard = (
+    <div className="viz-card flex flex-col gap-2 rounded-3xl bg-card p-6">
+      <h3 className="text-xl font-semibold tracking-tight">Score profile</h3>
+      <p className="text-sm text-muted-foreground">Sorted from highest to lowest.</p>
+      <div className="mt-3">
+        <HorizontalBars data={vizDims} accent={viz.accent} />
+      </div>
+    </div>
+  )
+
+  const spectrumCard = (
+    <div className="viz-card flex flex-col gap-2 rounded-3xl bg-card p-6">
+      <h3 className="text-xl font-semibold tracking-tight">Trait spectrums</h3>
+      <p className="text-sm text-muted-foreground">
+        Shown only where both ends of a dimension are meaningful. The marker is your score.
+      </p>
+      <div className="mt-3">
+        <TraitSpectrum items={bipolarItems} accent={viz.accent} />
+      </div>
+    </div>
+  )
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-16">
+    <div
+      className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-16"
+      style={{ "--module-accent": viz.accent, "--module-soft": viz.soft } as CSSProperties}
+    >
       <motion.section initial="hidden" animate="show" className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
           <MorphBlob seed={assessment.seed + 3} className="size-full" />
@@ -68,10 +178,13 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
           <div className="flex max-w-2xl flex-col gap-4">
             <motion.p variants={rise} custom={0} className="text-sm text-muted-foreground">
-              {categoryLabel(assessment.category)} A· Completed {new Date(result.completedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
+              {categoryLabel(assessment.category)} {"\u00B7"} Completed {new Date(result.completedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
             </motion.p>
             <motion.h1 variants={rise} custom={1} id="report-title" className="text-balance text-4xl font-semibold tracking-tight md:text-6xl">Your {assessment.title} report</motion.h1>
             <motion.p variants={rise} custom={2} className="text-pretty text-lg leading-relaxed text-muted-foreground">{summary}</motion.p>
+            {aiReport?.timing_note && (
+              <motion.p variants={rise} custom={3} className="text-pretty text-sm leading-relaxed text-muted-foreground/80">{aiReport.timing_note}</motion.p>
+            )}
           </div>
           <motion.div variants={rise} custom={3} className="flex justify-center">
             <ScoreRing value={ringValue} label={ringLabel} />
@@ -83,67 +196,170 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <IQResultsDashboard assessment={assessment} iq={result.iq} />
       ) : (
         <>
-          <section className="grid gap-6 lg:grid-cols-5" aria-labelledby="map-title">
-            <motion.div initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="rounded-3xl bg-card p-6 lg:col-span-3">
-              <h2 id="map-title" className="text-xl font-semibold tracking-tight">Your dimension map</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Each axis runs from 0 at the centre to 100 at the edge.</p>
-              <TraitRadar data={(result.dimensions || []).map((d: any) => ({ label: d.label, score: d.score }))} />
-            </motion.div>
-            <div className="flex flex-col gap-3 rounded-3xl bg-card p-6 lg:col-span-2">
-              <h2 className="text-xl font-semibold tracking-tight">At a glance</h2>
-              <ul className="mt-2 flex flex-col gap-5">
-                {sorted.map((d: any, i: number) => (
-                  <li key={d.key} className="flex flex-col gap-2">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-medium">{d.label}</span>
-                      <span className="text-sm tabular-nums text-muted-foreground">{d.score}</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <motion.div className={cn("h-full rounded-full", i === 0 ? "bg-primary" : "bg-foreground/80")} initial={{ width: 0 }} whileInView={{ width: `${Math.max(d.score, 3)}%` }} viewport={{ once: true }} transition={{ delay: 0.2 + i * 0.1, type: "spring", stiffness: 60, damping: 16 }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+          <section aria-labelledby="visual-title" className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <h2 id="visual-title" className="text-3xl font-semibold tracking-tight">Your data, visualised</h2>
+              <p className="max-w-2xl leading-relaxed text-muted-foreground">
+                Charts use only your calculated scores and the responses you submitted. No percentile, standardized
+                rank or clinical threshold is implied.
+              </p>
             </div>
+
+            {emphasis === "spectrum" ? (
+              <div className="grid gap-5 lg:grid-cols-5">
+                <div className="lg:col-span-3">{spectrumCard}</div>
+                <div className="lg:col-span-2">{radarCard}</div>
+              </div>
+            ) : emphasis === "bars" ? (
+              <div className="grid gap-5 lg:grid-cols-5">
+                <div className="lg:col-span-3">{barsCard}</div>
+                <div className="lg:col-span-2">{radarCard}</div>
+              </div>
+            ) : (
+              <div className="grid gap-5 lg:grid-cols-5">
+                <div className="lg:col-span-3">{radarCard}</div>
+                <div className="lg:col-span-2">{barsCard}</div>
+              </div>
+            )}
+
+            {emphasis !== "spectrum" && bipolarItems.length ? spectrumCard : null}
+
+            {hasResponses ? (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="viz-card flex flex-col gap-3 rounded-3xl bg-card p-6">
+                  <h3 className="text-xl font-semibold tracking-tight">Response distribution</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Where your chosen options fell within each dimension&apos;s option range.
+                  </p>
+                  <ResponseDistribution buckets={buckets} accent={viz.accent} soft={viz.soft} objective={objectiveResponses} />
+                </div>
+                <div className="viz-card flex flex-col gap-3 rounded-3xl bg-card p-6">
+                  <h3 className="text-xl font-semibold tracking-tight">Question map</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {objectiveResponses
+                      ? "One square per question. Solid colour marks a correct answer; muted marks incorrect or unanswered."
+                      : "One square per question. Colour reflects the option position you chose, not a clinical band."}
+                  </p>
+                  <QuestionHeatmap cells={cells} accent={viz.accent} />
+                </div>
+              </div>
+            ) : null}
+
+            {historyReady ? (
+              <div className="viz-card flex flex-col gap-3 rounded-3xl bg-card p-6">
+                <h3 className="text-xl font-semibold tracking-tight">Progress over attempts</h3>
+                <p className="text-sm text-muted-foreground">Your overall score across {historyPoints.length} attempts of this assessment.</p>
+                <ProgressChart history={historyPoints} labels={historyLabels} accent={viz.accent} />
+              </div>
+            ) : null}
           </section>
 
           <section aria-labelledby="detail-title" className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
               <h2 id="detail-title" className="text-3xl font-semibold tracking-tight">Detailed report</h2>
-              <p className="max-w-2xl leading-relaxed text-muted-foreground">What each score suggests about how you tend to operate, and one practical experiment to try this week.</p>
+              <p className="max-w-2xl leading-relaxed text-muted-foreground">What each score suggests about how you tend to operate, possible blind spots, and practical steps to develop or manage it.</p>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {sorted.map((d: any, i: number) => {
-                const meta = dimMeta(d.key)
-                const text = meta
-                  ? d.band === "high"
-                    ? meta.high
+            <div className="flex flex-col gap-5">
+              {sorted.map((d, i) => {
+                const aiDim = reportDims.find(
+                  (x: any) =>
+                    x.domain === d.key ||
+                    (x.label && normalizeDimensionKey(x.label) === normalizeDimensionKey(d.label)),
+                )
+                const fallbackText =
+                  d.band === "high"
+                    ? d.poles.high || `Your answers sit toward the higher end of ${d.label.toLowerCase()}.`
                     : d.band === "low"
-                      ? meta.low
-                      : `You sit in the middle range — flexibly drawing on both ends.`
-                  : `This score reflects your responses across ${d.label.toLowerCase()}.`
+                      ? d.poles.low || `Your answers sit toward the lower end of ${d.label.toLowerCase()}.`
+                      : `You sit in the middle range, drawing on both ends of ${d.label.toLowerCase()}.`
+                const meaning = aiDim?.meaning
+                const tendencies = aiDim?.behavioral_tendencies || aiDim?.interpretation || fallbackText
+                const blindSpots = aiDim?.potential_blind_spots
+                const implications = aiDim?.professional_personal_implications
+                const exercises =
+                  aiDim?.development_exercises ||
+                  aiDim?.action ||
+                  (d.orientation === "negative"
+                    ? `Name one recurring situation where ${d.label.toLowerCase()} appears, then write the transparent alternative you would use next time.`
+                    : `Choose one situation where ${d.label.toLowerCase()} matters and try a small, specific experiment this week.`)
+                const exerciseLabel =
+                  d.orientation === "negative"
+                    ? "Management practices"
+                    : d.orientation === "neutral"
+                      ? "Ways to experiment"
+                      : "Development exercises"
                 return (
-                  <motion.article key={d.key} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ delay: (i % 2) * 0.08, type: "spring", stiffness: 140, damping: 20 }} className="group flex flex-col gap-4 rounded-3xl bg-card p-6">
+                  <motion.article key={d.key} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 2) * 0.08, type: "spring", stiffness: 140, damping: 20 }} className="flex flex-col gap-5 rounded-3xl bg-card p-6 md:p-8">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <span className="relative flex size-11 items-center justify-center">
                           <MorphBlob seed={assessment.seed + i * 13} duration={7 + i} className="absolute inset-0 size-11" />
-                          <span className="relative text-sm font-semibold tabular-nums">{d.score}</span>
+                          <span className="relative text-sm font-semibold tabular-nums">{Math.round(d.score)}</span>
                         </span>
                         <h3 className="text-lg font-semibold">{d.label}</h3>
                       </div>
-                      <span className={cn("rounded-full px-3 py-1 text-xs font-medium", d.band === "high" && "bg-primary text-primary-foreground", d.band === "balanced" && "bg-muted text-foreground", d.band === "low" && "border border-border text-muted-foreground")}>{BAND_LABEL[d.band as keyof typeof BAND_LABEL]}</span>
+                      <div className="flex items-center gap-2">
+                        {d.orientation === "neutral" ? (
+                          <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground">Preference</span>
+                        ) : d.orientation === "negative" ? (
+                          <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground">Manage</span>
+                        ) : null}
+                        <span className={cn("rounded-full px-3 py-1 text-xs font-medium", d.band === "high" && "bg-primary text-primary-foreground", d.band === "balanced" && "bg-muted text-foreground", d.band === "low" && "border border-border text-muted-foreground")}>{BAND_LABEL[d.band as keyof typeof BAND_LABEL] ?? d.band}</span>
+                      </div>
                     </div>
-                    <p className="text-pretty leading-relaxed text-muted-foreground">{text}</p>
-                    <div className="mt-auto flex gap-3 rounded-2xl bg-background p-4">
+                    <div className="grid gap-5 md:grid-cols-2">
+                      <DimensionField title="What it means" text={meaning} />
+                      <DimensionField title="Behavioural tendencies" text={tendencies} />
+                      <DimensionField title="Possible blind spots" text={blindSpots} />
+                      <DimensionField title="Professional & personal implications" text={implications} />
+                    </div>
+                    <div className="flex gap-3 rounded-2xl bg-background p-4">
                       <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                      <p className="text-sm leading-relaxed"><span className="font-medium">Try this: </span>{meta?.tip ?? `Notice one situation where ${d.label.toLowerCase()} matters and try one small deliberate change this week.`}</p>
+                      <div className="flex flex-col gap-1">
+                        <p className="text-sm font-medium">{exerciseLabel}</p>
+                        <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{exercises}</p>
+                      </div>
                     </div>
                   </motion.article>
                 )
               })}
             </div>
           </section>
+
+          {aiReport?.insights?.length ? (
+            <section aria-labelledby="patterns-title" className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <h2 id="patterns-title" className="text-3xl font-semibold tracking-tight">Key patterns</h2>
+                <p className="max-w-2xl leading-relaxed text-muted-foreground">
+                  How your dimensions interact, and what that might mean in everyday life.
+                </p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {aiReport.insights.map((insight: any, i: number) => (
+                  <motion.article
+                    key={insight.key || i}
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: (i % 2) * 0.08, type: "spring", stiffness: 140, damping: 20 }}
+                    className="flex flex-col gap-3 rounded-3xl bg-card p-6"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="relative flex size-9 items-center justify-center">
+                        <MorphBlob seed={assessment.seed + i * 11} duration={6 + i} className="absolute inset-0 size-9" />
+                      </span>
+                      <h3 className="text-lg font-semibold">{insight.title || insight.label}</h3>
+                    </div>
+                    <p className="text-pretty leading-relaxed text-muted-foreground">{insight.insight || insight.interpretation}</p>
+                    {insight.action && (
+                      <div className="mt-auto rounded-2xl bg-background p-4 text-sm leading-relaxed">
+                        <span className="font-medium">Try next: </span>{insight.action}
+                      </div>
+                    )}
+                  </motion.article>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </>
       )}
 
@@ -156,8 +372,18 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
             <Printer className="size-4" aria-hidden="true" /> Save as PDF
           </button>
         </div>
-        <Link href="/assessments" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        <Link href="/#explore" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </section>
+    </div>
+  )
+}
+
+function DimensionField({ title, text }: { title: string; text?: string | null }) {
+  if (!text) return null
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
+      <p className="text-pretty text-sm leading-relaxed">{text}</p>
     </div>
   )
 }
