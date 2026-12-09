@@ -4,6 +4,13 @@ import { motion } from "motion/react"
 import { ArrowRight, Lightbulb, Printer, RotateCcw } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState, type CSSProperties } from "react"
+
+function ArtImage({ src, alt, seed, className }: { src?: string | null; alt: string; seed: number; className?: string }) {
+  const [broken, setBroken] = useState(false)
+  if (!src || broken) return <MorphBlob seed={seed} className={className ?? "h-full w-full opacity-80"} />
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} className={className ?? "absolute inset-0 h-full w-full object-cover"} onError={() => setBroken(true)} />
+}
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { API_BASE_URL } from "@/lib/api-config"
 import { moduleCodeForSlug } from "@/lib/module-codes"
@@ -39,6 +46,29 @@ const rise = {
   show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.1 + i * 0.08, type: "spring" as const, stiffness: 160, damping: 22 } }),
 }
 
+async function resolveWikiImage(name?: string | null): Promise<string | null> {
+  const key = (name || "").trim()
+  if (!key) return null
+  const titles = [key]
+  if (key.toLowerCase().startsWith("the ")) titles.push(key.slice(4))
+  for (const title of titles) {
+    try {
+      const url =
+        "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
+        "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
+        `&titles=${encodeURIComponent(title)}`
+      const res = await fetch(url)
+      if (!res.ok) continue
+      const json = await res.json()
+      const src = json?.query?.pages?.[0]?.thumbnail?.source
+      if (typeof src === "string" && src) return src
+    } catch {
+      // try next candidate title
+    }
+  }
+  return null
+}
+
 export function ResultsView({ assessment }: { assessment: Assessment }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const hydrated = useHydrated()
@@ -71,6 +101,32 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       active = false
     }
   }, [code])
+
+  const archetype = aiReport?.archetype ?? result?.archetype ?? null
+  const historical = aiReport?.historical_figure ?? result?.historical_figure ?? null
+  const [resolvedArchetypeImage, setResolvedArchetypeImage] = useState<string | null>(null)
+  const [resolvedHistoricalImage, setResolvedHistoricalImage] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    if (archetype?.name && !archetype?.image_url) {
+      resolveWikiImage(archetype.name).then((url) => {
+        if (active) setResolvedArchetypeImage(url)
+      })
+    } else {
+      setResolvedArchetypeImage(null)
+    }
+    if (historical?.name && !historical?.image_url) {
+      resolveWikiImage(historical.name).then((url) => {
+        if (active) setResolvedHistoricalImage(url)
+      })
+    } else {
+      setResolvedHistoricalImage(null)
+    }
+    return () => {
+      active = false
+    }
+  }, [archetype?.id, archetype?.name, archetype?.image_url, historical?.id, historical?.name, historical?.image_url])
 
   if (!hydrated) return <div className="min-h-[60vh]" aria-busy="true" />
 
@@ -196,6 +252,47 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <IQResultsDashboard assessment={assessment} iq={result.iq} />
       ) : (
         <>
+          {(archetype || historical) ? (
+            <section aria-labelledby="identity-title" className="grid gap-5 lg:grid-cols-2">
+              {archetype ? (
+                <motion.article initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="viz-card group overflow-hidden rounded-3xl bg-card">
+                  <div className="grid gap-0 md:grid-cols-[minmax(0,240px)_1fr]">
+                    <div className="relative min-h-[300px] overflow-hidden bg-[color:var(--module-soft)]">
+                      <ArtImage src={archetype.image_url ?? resolvedArchetypeImage ?? archetype.image_path} alt={archetype.name || "Archetype"} seed={assessment.seed + 11} className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" />
+                      <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
+                    </div>
+                    <div className="flex flex-col gap-3 p-6 md:p-7">
+                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Your archetype{archetype.theme ? ` · ${archetype.theme}` : ""}</p>
+                      <h2 id="identity-title" className="text-3xl font-semibold tracking-tight">{archetype.name}</h2>
+                      {archetype.tagline ? <p className="text-base font-medium" style={{ color: viz.accent }}>{archetype.tagline}</p> : null}
+                      <p className="leading-relaxed text-muted-foreground">{archetype.description}</p>
+                      <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{archetype.disclaimer || "A symbolic narrative based on self-reported answers; not a validated personality type."}</p>
+                    </div>
+                  </div>
+                </motion.article>
+              ) : <div />}
+              {historical ? (
+                <motion.article initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="viz-card group overflow-hidden rounded-3xl bg-card">
+                  <div className="grid gap-0 md:grid-cols-[minmax(0,240px)_1fr]">
+                    <div className="relative min-h-[300px] overflow-hidden bg-[color:var(--module-soft)]">
+                      <ArtImage src={historical.image_url ?? resolvedHistoricalImage ?? historical.image_path} alt={historical.name || "Historical figure"} seed={assessment.seed + 29} className="absolute inset-0 h-full w-full object-cover object-[50%_22%] grayscale-[12%] transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" />
+                      <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
+                    </div>
+                    <div className="flex flex-col gap-3 p-6 md:p-7">
+                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Historical lens{historical.role ? ` · ${historical.role}` : ""}</p>
+                      <h3 className="text-3xl font-semibold tracking-tight">{historical.name}</h3>
+                      <p className="leading-relaxed text-muted-foreground">{historical.story}</p>
+                      {historical.connection ? <p className="rounded-2xl bg-background/70 p-4 text-sm leading-relaxed text-foreground/85"><span className="font-medium">A reflective connection: </span>{historical.connection}</p> : null}
+                      {historical.reflection ? <p className="text-sm leading-relaxed text-muted-foreground"><span className="font-medium text-foreground/80">Try this: </span>{historical.reflection}</p> : null}
+                      <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{historical.disclaimer || "Historical illustration only; not evidence of similarity, diagnosis, or endorsement."}</p>
+                    </div>
+                  </div>
+                </motion.article>
+              ) : <div />}
+            </section>
+          ) : null}
           <section aria-labelledby="visual-title" className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
               <h2 id="visual-title" className="text-3xl font-semibold tracking-tight">Your data, visualised</h2>

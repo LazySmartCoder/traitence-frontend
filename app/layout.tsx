@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   description:
     'Understand how you think, feel and behave. 20 free, research-informed assessments across intelligence, personality, psychology, behaviour and mental strength — with detailed personal reports.',
   icons: {
-    icon: [{ url: '/assets/Logo/Logo%20NOBG.png', type: 'image/png' }],
-    apple: '/assets/Logo/Logo%20NOBG.png',
+    icon: [{ url: '/assets/Logo/LogoCircle.png', type: 'image/png' }],
+    apple: '/assets/Logo/LogoCircle.png',
   },
 }
 
