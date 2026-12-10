@@ -1,14 +1,20 @@
 ﻿"use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Logo } from "./logo"
 import { ExploreLink } from "./explore-link"
-import { useHydrated, useSession } from "@/lib/store"
+import { useAuth } from "@/lib/auth"
 
 export function SiteHeader() {
-  const hydrated = useHydrated()
-  const session = useSession()
-  const signedIn = hydrated && Boolean(session && session.email && session.token && session.expiresAt > Date.now())
+  const router = useRouter()
+  const { user, loading, logout } = useAuth()
+  const signedIn = !loading && Boolean(user)
+
+  async function handleLogout() {
+    await logout()
+    router.replace("/")
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
@@ -19,8 +25,15 @@ export function SiteHeader() {
             <>
               <Link href="/you" className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">My Profile</Link>
               <Link href="/courses" className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">Courses</Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+              >
+                Log out
+              </button>
             </>
-          ) : hydrated ? (
+          ) : !loading ? (
             <Link href="/login" className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">Log in</Link>
           ) : null}
           <ExploreLink className="inline-flex rounded-full bg-foreground px-4 py-2 font-medium text-background transition-transform hover:-translate-y-0.5">

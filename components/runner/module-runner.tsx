@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "@/components/morph-blob"
-import { clearProgress, loadEmail, loadProgress, loadSession, saveProgress, saveResult } from "@/lib/store"
+import { clearProgress, loadEmail, loadProgress, saveProgress, saveResult } from "@/lib/store"
 import { API_BASE_URL } from "@/lib/api-config"
+import { apiFetch } from "@/lib/api-client"
+import { useAuth } from "@/lib/auth"
 import { AssessmentBreak } from "./assessment-break"
 
 type Q = {
@@ -26,6 +28,7 @@ const BREAK_AFTER = 15
 
 export function ModuleRunner({ code, name, slug }: { code: string; name: string; slug: string }) {
   const router = useRouter()
+  const { user, refresh } = useAuth()
   const storageKey = `traitence:bank:${code}`
   const timeKey = `traitence:bank-time:${code}`
   const [data, setData] = useState<BankResponse | null>(null)
@@ -92,7 +95,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     setSubmitting(true); setSubmitErr(null)
     try {
       const email = loadEmail() || ""
-      const res = await fetch(`${API_BASE_URL}/api/assessments/submit/${code}/`, {
+      const res = await apiFetch(`/assessments/submit/${code}/`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, module_id: code, module_name: name, answers: finalAnswers, response_times: finalTimes }),
       })
@@ -115,6 +118,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
       saveResult(slug, resultPayload as any)
       window.localStorage.setItem(`traitence:module-result:${code}`, JSON.stringify(json))
       window.localStorage.removeItem(storageKey); window.localStorage.removeItem(timeKey); clearProgress(slug)
+      await refresh()
       router.replace(`/assessments/${code}/results`)
     } catch (e: any) {
       setSubmitErr(e.message || "Could not submit assessment")
@@ -132,7 +136,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     setTimes(nextTimes)
     saveProgress(slug, { answers: nextAnswers as any, index, updatedAt: Date.now() })
     if (index + 1 === BREAK_AFTER && total > BREAK_AFTER && !breakDone) {
-      if (loadSession()) {
+      if (user) {
         setBreakDone(true)
       } else {
         setDir(1); setPhase("break"); return

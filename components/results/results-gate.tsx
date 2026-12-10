@@ -4,18 +4,19 @@ import Link from "next/link"
 import { ArrowRight, Check, Loader2, Lock, Sparkles } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import type { Assessment } from "@/lib/assessments"
-import { API_BASE_URL } from "@/lib/api-config"
-import { loadEmail, loadPaymentReceipt, loadSession, useHydrated, useResult } from "@/lib/store"
+import { useAuth } from "@/lib/auth"
+import { loadPaymentReceipt, useHydrated, useResult } from "@/lib/store"
 
 type GateStatus = "loading" | "allowed" | "locked"
 
 export function ResultsGate({ assessment, children }: { assessment: Assessment; children: ReactNode }) {
   const hydrated = useHydrated()
+  const { user, loading } = useAuth()
   const result = useResult(assessment.slug)
   const [status, setStatus] = useState<GateStatus>("loading")
 
   useEffect(() => {
-    if (!hydrated) return
+    if (!hydrated || loading) return
 
     if (!result) {
       setStatus("allowed")
@@ -27,29 +28,10 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
       return
     }
 
-    const session = loadSession()
-    const email = session?.email ?? loadEmail()
-    if (!email) {
-      setStatus("locked")
-      return
-    }
+    setStatus(user?.subscribed ? "allowed" : "locked")
+  }, [hydrated, loading, assessment.slug, result, user])
 
-    let active = true
-    fetch(`${API_BASE_URL}/api/profile/?email=${encodeURIComponent(email)}`, { cache: "no-store" })
-      .then(async (res) => (res.ok ? await res.json() : null))
-      .then((data) => {
-        if (active) setStatus(data?.subscribed === true ? "allowed" : "locked")
-      })
-      .catch(() => {
-        if (active) setStatus("locked")
-      })
-
-    return () => {
-      active = false
-    }
-  }, [hydrated, assessment.slug, result])
-
-  if (!hydrated || status === "loading") {
+  if (!hydrated || loading || status === "loading") {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />

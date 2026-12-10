@@ -14,9 +14,9 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react"
-import { useEffect, useState } from "react"
-import { API_BASE_URL } from "@/lib/api-config"
-import { loadSession, saveSession, type Session } from "@/lib/store"
+import { useEffect, useRef, useState } from "react"
+import { apiFetch } from "@/lib/api-client"
+import { useAuth } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 
@@ -33,7 +33,7 @@ interface ChallengeResponse {
 }
 
 interface VerifyResponse {
-  token?: string
+  authenticated?: boolean
   email?: string
   expires_in?: number
   registered?: boolean
@@ -50,6 +50,8 @@ function messageFrom(data: { detail?: string }, fallback: string) {
 }
 
 export function AssessmentBreak({ moduleName, onContinue }: Props) {
+  const { user, refresh } = useAuth()
+  const flowStarted = useRef(false)
   const [secondsLeft, setSecondsLeft] = useState(BREAK_SECONDS)
   const [step, setStep] = useState<Step>("email")
   const [completed, setCompleted] = useState(false)
@@ -62,17 +64,18 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [resendIn, setResendIn] = useState(0)
-  const [pendingSession, setPendingSession] = useState<Session | null>(null)
   const [returning, setReturning] = useState(false)
 
   useEffect(() => {
-    const session = loadSession()
-    if (session) {
-      setEmail(session.email)
+    if (user && !flowStarted.current) {
+      setEmail(user.email)
       setReturning(true)
       setCompleted(true)
       setStep("done")
     }
+  }, [user])
+
+  useEffect(() => {
     const id = window.setInterval(() => setSecondsLeft((current) => (current > 0 ? current - 1 : 0)), 1000)
     return () => window.clearInterval(id)
   }, [])
@@ -84,10 +87,11 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
   }, [resendIn])
 
   async function requestCode(targetEmail: string) {
+    flowStarted.current = true
     setBusy(true)
     setError("")
     try {
-      const res = await fetch("/api/auth/request-otp", {
+      const res = await apiFetch("/auth/request-otp/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: targetEmail }),
@@ -124,31 +128,24 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
     setBusy(true)
     setError("")
     try {
-      const res = await fetch("/api/auth/verify-otp", {
+      const res = await apiFetch("/auth/verify-otp/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), otp: otp.trim(), challenge }),
       })
       const data = (await res.json().catch(() => ({}))) as VerifyResponse
-      if (!res.ok || !data?.token) {
+      if (!res.ok) {
         throw new Error(messageFrom(data, "That code did not work. Please try again."))
       }
       const nextEmail = data.email || email.trim()
-      const next: Session = {
-        email: nextEmail,
-        token: data.token,
-        createdAt: Date.now(),
-        expiresAt: Date.now() + (Number(data.expires_in) || 30 * 24 * 60 * 60) * 1000,
-      }
       setEmail(nextEmail)
+      await refresh()
       if (data.registered) {
-        saveSession(next)
         setReturning(true)
         setCompleted(true)
         setStep("done")
         return
       }
-      setPendingSession(next)
       setStep("name")
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code did not work.")
@@ -189,7 +186,7 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
     setBusy(true)
     setError("")
     try {
-      const res = await fetch(`${API_BASE_URL}/api/profile/`, {
+      const res = await apiFetch("/profile/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -209,7 +206,7 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
         }
         throw new Error(detail)
       }
-      if (pendingSession) saveSession(pendingSession)
+      await refresh()
       setCompleted(true)
       setStep("done")
     } catch (err) {

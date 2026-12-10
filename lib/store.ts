@@ -161,11 +161,14 @@ export const loadEmail = () => parse<string>(read(EMAIL_KEY))
 export const saveEmail = (email: string) => write(EMAIL_KEY, email)
 export const clearEmail = () => write(EMAIL_KEY, null)
 
+function isValidSession(session: Session | null): session is Session {
+  return Boolean(session?.email && session?.token && session.expiresAt > Date.now())
+}
+
 export function loadSession(): Session | null {
   const session = parse<Session>(read(SESSION_KEY))
-  if (!session) return null
-  if (!session.email || !session.token || session.expiresAt <= Date.now()) {
-    write(SESSION_KEY, null)
+  if (!isValidSession(session)) {
+    if (session) write(SESSION_KEY, null)
     return null
   }
   return session
@@ -177,7 +180,11 @@ export function saveSession(session: Session) {
 }
 
 export const clearSession = () => write(SESSION_KEY, null)
-export const useSession = () => useKey<Session>(SESSION_KEY)
+
+export function useSession() {
+  const session = useKey<Session>(SESSION_KEY)
+  return isValidSession(session) ? session : null
+}
 
 export function useHydrated() {
   return useSyncExternalStore(

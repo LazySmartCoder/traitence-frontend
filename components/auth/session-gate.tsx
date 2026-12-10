@@ -4,9 +4,10 @@ import { motion } from "motion/react"
 import { ArrowRight, KeyRound, Loader2, Lock, Mail, RotateCw, ShieldCheck } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { saveEmail, saveSession, useHydrated, useSession, type Session } from "@/lib/store"
+import { apiFetch } from "@/lib/api-client"
+import { useAuth } from "@/lib/auth"
 
 const RESEND_SECONDS = 30
 
@@ -18,7 +19,7 @@ interface ChallengeResponse {
 }
 
 interface VerifyResponse {
-  token?: string
+  authenticated?: boolean
   email?: string
   expires_in?: number
   registered?: boolean
@@ -37,12 +38,7 @@ interface SessionGateProps {
 
 export function SessionGate({ children, redirectTo, requireRegistered = false }: SessionGateProps) {
   const router = useRouter()
-  const hydrated = useHydrated()
-  const stored = useSession()
-  const session = useMemo<Session | null>(() => {
-    if (!stored || !stored.email || !stored.token || stored.expiresAt <= Date.now()) return null
-    return stored
-  }, [stored])
+  const { user, loading: authLoading, refresh, logout } = useAuth()
   const [step, setStep] = useState<"email" | "otp">("email")
   const [email, setEmail] = useState("")
   const [challenge, setChallenge] = useState("")
@@ -53,12 +49,8 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
   const [registered, setRegistered] = useState<boolean | null>(null)
 
   useEffect(() => {
-    if (session?.email) saveEmail(session.email)
-  }, [session])
-
-  useEffect(() => {
-    if (session && redirectTo) router.replace(redirectTo)
-  }, [session, redirectTo, router])
+    if (user && redirectTo) router.replace(redirectTo)
+  }, [user, redirectTo, router])
 
   useEffect(() => {
     if (resendIn <= 0) return
@@ -71,7 +63,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
     setError("")
     setRegistered(null)
     try {
-      const res = await fetch("/api/auth/request-otp", {
+      const res = await apiFetch("/auth/request-otp/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: targetEmail }),
@@ -111,28 +103,23 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
     setBusy(true)
     setError("")
     try {
-      const res = await fetch("/api/auth/verify-otp", {
+      const res = await apiFetch("/auth/verify-otp/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), otp: otp.trim(), challenge }),
       })
       const data = (await res.json().catch(() => ({}))) as VerifyResponse
-      if (!res.ok || !data?.token) {
+      if (!res.ok) {
         throw new Error(messageFrom(data, "That code did not work. Please try again."))
       }
       const isRegistered = data.registered ?? registered
       if (requireRegistered && isRegistered === false) {
+        await logout()
         setRegistered(false)
         setError("No account found for this email. Create one by taking an assessment.")
         return
       }
-      const next: Session = {
-        email: data.email || email.trim(),
-        token: data.token,
-        createdAt: Date.now(),
-        expiresAt: Date.now() + (Number(data.expires_in) || 30 * 24 * 60 * 60) * 1000,
-      }
-      saveSession(next)
+      await refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code did not work.")
     } finally {
@@ -140,7 +127,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
     }
   }
 
-  if (!hydrated) {
+  if (authLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
@@ -149,7 +136,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
     )
   }
 
-  if (session) {
+  if (user) {
     if (redirectTo) return null
     return <>{children}</>
   }

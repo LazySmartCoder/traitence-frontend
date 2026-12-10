@@ -11,6 +11,7 @@ import { MorphBlob } from "../morph-blob"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { clearProgress, loadEmail, loadProgress, saveProgress, saveResult } from "@/lib/store"
 import { API_BASE_URL } from "@/lib/api-config"
+import { apiFetch } from "@/lib/api-client"
 
 type IQQuestion = {
   number: number
@@ -117,7 +118,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     setSubmitErr(null)
     try {
       const email = loadEmail() || ""
-      const res = await fetch(`${API_BASE_URL}/api/assessments/iq/submit/`, {
+      const res = await apiFetch("/assessments/iq/submit/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

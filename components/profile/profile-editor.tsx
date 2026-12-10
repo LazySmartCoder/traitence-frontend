@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ArrowUpRight, Loader2, LogOut } from "lucide-react"
-import { API_BASE_URL } from "@/lib/api-config"
-import { clearEmail, clearSession, loadSession, saveEmail } from "@/lib/store"
+import { apiFetch } from "@/lib/api-client"
+import { useAuth } from "@/lib/auth"
 
 type Profile = {
   username: string | null
@@ -16,31 +17,17 @@ type Profile = {
 }
 
 export function ProfileEditor() {
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const router = useRouter()
+  const { user, refresh, logout: endSession } = useAuth()
+  const [profile, setProfile] = useState<Profile | null>(user)
   const [busy, setBusy] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [msg, setMsg] = useState("")
   const [error, setError] = useState("")
 
   useEffect(() => {
-    const email = loadSession()?.email
-    if (!email) {
-      setLoading(false)
-      return
-    }
-    fetch(`${API_BASE_URL}/api/profile/?email=${encodeURIComponent(email)}`, { cache: "no-store" })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok || data?.detail) {
-          throw new Error(typeof data?.detail === "string" ? data.detail : "Could not load your profile.")
-        }
-        return data as Profile
-      })
-      .then((data) => setProfile({ ...data, username: data.username ?? "" }))
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load your profile."))
-      .finally(() => setLoading(false))
-  }, [])
+    setProfile(user)
+  }, [user])
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -49,17 +36,17 @@ export function ProfileEditor() {
     setMsg("")
     setError("")
     try {
-      const res = await fetch(`${API_BASE_URL}/api/profile/`, {
+      const res = await apiFetch("/profile/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profile),
+        body: JSON.stringify({ username: profile.username, name: profile.name, mobile: profile.mobile, avatar: profile.avatar }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(typeof data?.detail === "string" ? data.detail : "Could not save your profile.")
       }
       setProfile({ ...(data as Profile), username: data.username ?? "" })
-      if (typeof data.email === "string") saveEmail(data.email)
+      await refresh()
       setMsg("Saved.")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save your profile.")
@@ -71,27 +58,8 @@ export function ProfileEditor() {
   async function logout() {
     if (loggingOut) return
     setLoggingOut(true)
-    const session = loadSession()
-    try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: session?.token ?? "", email: session?.email ?? profile?.email ?? "" }),
-      })
-    } catch {
-    } finally {
-      clearSession()
-      clearEmail()
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center gap-3 rounded-3xl bg-card p-6 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-        Loading profile...
-      </div>
-    )
+    await endSession()
+    router.replace("/")
   }
 
   if (!profile) {

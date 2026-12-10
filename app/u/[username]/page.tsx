@@ -11,6 +11,7 @@ type CompletedReport = {
   completed_at: string | null
   report_id: number
   summary: string
+  short_description?: string | null
 }
 
 type PublicProfile = {
@@ -79,8 +80,10 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                     <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold">{Math.round(report.overall_score)}%</span>
                   )}
                 </div>
-                {report.summary && (
-                  <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground">{report.summary}</p>
+                {(report.short_description || report.summary) && (
+                  <p className="mt-3 whitespace-pre-line text-pretty text-sm leading-relaxed text-muted-foreground">
+                    {report.short_description || report.summary}
+                  </p>
                 )}
                 <p className="mt-3 text-xs text-muted-foreground">
                   {report.completed_at

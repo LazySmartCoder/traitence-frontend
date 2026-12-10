@@ -12,7 +12,7 @@ function ArtImage({ src, alt, seed, className }: { src?: string | null; alt: str
   return <img src={src} alt={alt} className={className ?? "absolute inset-0 h-full w-full object-cover"} onError={() => setBroken(true)} />
 }
 import { categoryLabel, type Assessment } from "@/lib/assessments"
-import { API_BASE_URL } from "@/lib/api-config"
+import { apiFetch } from "@/lib/api-client"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import {
   buildHeatCells,
@@ -23,7 +23,7 @@ import {
   type VizDimension,
 } from "@/lib/report-viz"
 import type { DimensionScore } from "@/lib/scoring"
-import { clearProgress, loadEmail, useHydrated, useResult, useResultHistory } from "@/lib/store"
+import { clearProgress, useHydrated, useResult, useResultHistory } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 import { ScoreRing } from "./score-ring"
@@ -78,12 +78,8 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const [serverHistory, setServerHistory] = useState<HistoryPoint[] | null>(null)
 
   useEffect(() => {
-    const email = loadEmail()
-    if (!email) return
     let active = true
-    fetch(`${API_BASE_URL}/api/assessments/reports/${code}/history/?email=${encodeURIComponent(email)}`, {
-      cache: "no-store",
-    })
+    apiFetch(`/assessments/reports/${code}/history/`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (!active || !json || !Array.isArray(json.history)) return
@@ -180,6 +176,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "\u2014"} (${bottom?.score ?? 0}) offers the most room to grow.`
     : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
   const summary = (aiReport?.summary as string | undefined) || baseSummary
+  const shortDescription = (aiReport?.short_description as string | undefined) || ""
 
   const radarData = vizDims.map((dim) => ({
     label: dim.label,
@@ -247,6 +244,18 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
           </motion.div>
         </div>
       </motion.section>
+
+      {shortDescription ? (
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-3xl bg-card p-6 md:p-8"
+          aria-labelledby="snapshot-title"
+        >
+          <h2 id="snapshot-title" className="text-2xl font-semibold tracking-tight">Profile snapshot</h2>
+          <p className="mt-3 whitespace-pre-line text-pretty leading-relaxed text-muted-foreground">{shortDescription}</p>
+        </motion.section>
+      ) : null}
 
       {isIQ ? (
         <IQResultsDashboard assessment={assessment} iq={result.iq} />
