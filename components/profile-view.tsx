@@ -106,11 +106,21 @@ export function ProfileView() {
             </Link>
           </div>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="flex flex-col gap-3">
             {user.completed.map((item, i) => {
               const module = MODULE_BY_CODE[item.module_id.toUpperCase()]
               const slug = module?.slug ?? item.module_id
               const assessment = module ? assessments.find((a) => a.slug === module.slug) : undefined
+              const completedAt = item.completed_at ? new Date(item.completed_at) : null
+              const completedDate =
+                completedAt && !Number.isNaN(completedAt.getTime())
+                  ? new Intl.DateTimeFormat("en", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    }).format(completedAt)
+                  : null
               return (
                 <motion.li
                   key={`${item.module_id}-${item.report_id}`}
@@ -121,20 +131,32 @@ export function ProfileView() {
                 >
                   <Link
                     href={`/assessments/${slug}/results`}
-                    className="flex h-full flex-col gap-2 rounded-2xl bg-card p-5 transition-colors hover:bg-muted/60"
+                    className="flex items-center justify-between gap-4 rounded-2xl bg-card p-5 transition-colors hover:bg-muted/60"
                   >
-                    <span className="font-semibold">{assessment?.title ?? item.module_name}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {assessment ? categoryLabel(assessment.category) : "Assessment"}
-                    </span>
-                    {item.top_dimension && (
-                      <span className="text-sm text-muted-foreground">Leads with {item.top_dimension}</span>
-                    )}
-                    {item.short_description && (
-                      <span className="line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                        {item.short_description}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{assessment?.title ?? item.module_name}</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">
+                        {assessment ? categoryLabel(assessment.category) : "Assessment"}
+                        {item.top_dimension ? ` · Leads with ${item.top_dimension}` : ""}
                       </span>
-                    )}
+                      {item.short_description && (
+                        <span className="mt-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                          {item.short_description}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+                      <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tabular-nums text-secondary-foreground">
+                        {item.overall_score === null ? "Score unavailable" : `${Math.round(item.overall_score)}%`}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {completedDate ? (
+                          <time dateTime={item.completed_at ?? undefined}>{completedDate}</time>
+                        ) : (
+                          "Date unavailable"
+                        )}
+                      </span>
+                    </span>
                   </Link>
                 </motion.li>
               )

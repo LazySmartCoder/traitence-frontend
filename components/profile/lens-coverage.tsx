@@ -1,9 +1,7 @@
 "use client"
 
-import { motion, useReducedMotion } from "motion/react"
-import { Brain, Compass, Fingerprint, Flame, HeartHandshake, Sparkles, type LucideIcon } from "lucide-react"
 import Link from "next/link"
-import { useId } from "react"
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts"
 
 export interface LensCoverageItem {
   id: string
@@ -13,55 +11,7 @@ export interface LensCoverageItem {
   score: number
 }
 
-const ICONS: Record<string, LucideIcon> = {
-  intelligence: Brain,
-  personality: Fingerprint,
-  psychology: HeartHandshake,
-  behaviour: Compass,
-  "mental-strength": Flame,
-}
-
-function CoverageRing({ value }: { value: number }) {
-  const reduce = useReducedMotion()
-  const gradientId = useId().replace(/:/g, "")
-  const radius = 52
-  const circumference = 2 * Math.PI * radius
-  const offset = circumference - (value / 100) * circumference
-
-  return (
-    <div className="relative mx-auto grid size-36 place-items-center">
-      <svg viewBox="0 0 120 120" className="size-36 -rotate-90" role="img" aria-label={`${value}% of lenses explored`}>
-        <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--primary)" />
-            <stop offset="100%" stopColor="var(--accent)" />
-          </linearGradient>
-        </defs>
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--secondary)" strokeWidth="10" />
-        <motion.circle
-          cx="60"
-          cy="60"
-          r={radius}
-          fill="none"
-          stroke={`url(#${gradientId})`}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={reduce ? false : { strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1.1, ease: "easeOut" }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-semibold tracking-tight tabular-nums">{value}%</span>
-        <span className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">explored</span>
-      </div>
-    </div>
-  )
-}
-
 export function LensCoverage({ items }: { items: LensCoverageItem[] }) {
-  const reduce = useReducedMotion()
   const total = items.reduce((sum, item) => sum + item.total, 0)
   const done = items.reduce((sum, item) => sum + item.done, 0)
   const overall = total ? Math.round((done / total) * 100) : 0
@@ -74,42 +24,52 @@ export function LensCoverage({ items }: { items: LensCoverageItem[] }) {
           <p className="mt-1 text-sm text-muted-foreground">How much of each lens you&apos;ve explored.</p>
         </div>
         <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tabular-nums text-secondary-foreground">
-          {done} of {total} lenses
+          {done} of {total} assessments
         </span>
       </div>
 
-      <div className="mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
-        <CoverageRing value={overall} />
-
-        <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {items.map((item, index) => {
-            const Icon = ICONS[item.id] ?? Sparkles
-            return (
-              <li key={item.id}>
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 items-center gap-2 font-medium">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                      <Icon className="size-3.5" strokeWidth={1.8} />
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {item.done}/{item.total} · {item.score}%
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
-                  <motion.div
-                    initial={reduce ? false : { width: 0 }}
-                    whileInView={{ width: `${item.score}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.9, delay: 0.08 + index * 0.06, ease: "easeOut" }}
-                    className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
-                  />
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+      <div className="mt-4 min-w-0">
+        <figure className="mx-auto h-72 min-w-0 w-full max-w-2xl sm:h-80">
+          <ResponsiveContainer width="100%" height="100%">
+            <RadarChart data={items} outerRadius="66%" margin={{ top: 16, right: 24, bottom: 16, left: 24 }}>
+              <PolarGrid stroke="var(--border)" />
+              <PolarAngleAxis
+                dataKey="label"
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                tickLine={false}
+              />
+              <PolarRadiusAxis
+                domain={[0, 100]}
+                tickCount={5}
+                tick={false}
+                axisLine={false}
+              />
+              <Tooltip
+                formatter={(value) => [`${value}%`, "Coverage"]}
+                contentStyle={{
+                  backgroundColor: "var(--card)",
+                  borderColor: "var(--border)",
+                  borderRadius: "12px",
+                  color: "var(--foreground)",
+                }}
+                labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
+              />
+              <Radar
+                dataKey="score"
+                stroke="var(--primary)"
+                strokeWidth={2}
+                fill="var(--accent)"
+                fillOpacity={0.4}
+                dot={{ r: 3, fill: "var(--primary)", strokeWidth: 0 }}
+                isAnimationActive
+                animationDuration={800}
+              />
+            </RadarChart>
+          </ResponsiveContainer>
+          <figcaption className="sr-only">
+            Lens coverage radar: {items.map((item) => `${item.label} ${item.score}%`).join(", ")}.
+          </figcaption>
+        </figure>
       </div>
 
       <p className="sr-only">

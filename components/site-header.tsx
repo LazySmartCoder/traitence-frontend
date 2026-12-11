@@ -1,47 +1,236 @@
 ﻿"use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { motion, useReducedMotion, type Variants } from "motion/react"
+import {
+  ArrowUpRight,
+  BookOpen,
+  Compass,
+  LogIn,
+  LogOut,
+  Sparkles,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
 import { Logo } from "./logo"
 import { ExploreLink } from "./explore-link"
+import { MenuToggleIcon } from "./menu-toggle-icon"
 import { useAuth } from "@/lib/auth"
 
+const rowClass =
+  "group flex min-h-[60px] w-full cursor-pointer items-center gap-3.5 rounded-2xl border border-border/70 bg-card/60 px-4 py-3 text-left transition-colors hover:border-border hover:bg-card active:scale-[0.99]"
+
+function NavRow({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: LucideIcon
+  title: string
+  description: string
+}) {
+  return (
+    <>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+        <Icon aria-hidden="true" size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-medium">{title}</span>
+        <span className="block truncate text-[13px] text-muted-foreground">{description}</span>
+      </span>
+      <ArrowUpRight
+        aria-hidden="true"
+        size={18}
+        className="shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+      />
+    </>
+  )
+}
+
 export function SiteHeader() {
-  const router = useRouter()
   const { user, loading, logout } = useAuth()
   const signedIn = !loading && Boolean(user)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const reduce = useReducedMotion()
+
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false)
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [menuOpen])
 
   async function handleLogout() {
     await logout()
-    router.replace("/")
+    setMenuOpen(false)
   }
 
+  const initials = user?.name
+    ? user.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("") || "U"
+    : "U"
+
+  const listVariants: Variants = {
+    closed: {},
+    open: { transition: { staggerChildren: 0.06, delayChildren: 0.06 } },
+  }
+
+  const itemVariants: Variants = reduce
+    ? { closed: { opacity: 0 }, open: { opacity: 1, transition: { duration: 0 } } }
+    : {
+        closed: { opacity: 0, y: 16 },
+        open: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 420, damping: 32 } },
+      }
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-        <Logo />
-        <nav aria-label="Main" className="flex items-center gap-2 text-sm">
-          {signedIn ? (
-            <>
-              <Link href="/you" className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">My Profile</Link>
-              <Link href="/courses" className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">Courses</Link>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
-              >
-                Log out
-              </button>
-            </>
-          ) : !loading ? (
-            <Link href="/login" className="rounded-full px-4 py-2 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground">Log in</Link>
-          ) : null}
-          <ExploreLink className="inline-flex rounded-full bg-foreground px-4 py-2 font-medium text-background transition-transform hover:-translate-y-0.5">
-            Decode Me
-          </ExploreLink>
-        </nav>
+    <>
+      <header className="sticky top-0 z-[60] border-b border-border/70 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+          <Logo />
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="group relative inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-card"
+          >
+            <MenuToggleIcon open={menuOpen} />
+          </button>
+        </div>
+      </header>
+      <div
+        id="mobile-navigation"
+        aria-label="Site navigation"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+        className={`fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+          menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        <motion.div
+          variants={listVariants}
+          initial={false}
+          animate={menuOpen ? "open" : "closed"}
+          className="mx-auto flex w-full max-w-md flex-col gap-7 px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-[calc(env(safe-area-inset-top)+5.5rem)]"
+        >
+          <motion.div variants={itemVariants} onClick={() => setMenuOpen(false)}>
+            <ExploreLink className="group flex w-full items-center gap-4 rounded-3xl bg-primary px-5 py-5 text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-foreground/10">
+                <Sparkles aria-hidden="true" size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold">Decode Me</span>
+                <span className="block text-sm text-primary-foreground/70">Find your next assessment</span>
+              </span>
+              <ArrowUpRight
+                aria-hidden="true"
+                size={20}
+                className="shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
+            </ExploreLink>
+          </motion.div>
+
+          <motion.div variants={itemVariants} className="flex flex-col gap-2.5">
+            <p className="px-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Explore</p>
+            <div onClick={() => setMenuOpen(false)}>
+              <ExploreLink className={rowClass}>
+                <NavRow icon={Compass} title="Assessments" description="20 free self-discovery tools" />
+              </ExploreLink>
+            </div>
+            <Link href="/courses" onClick={() => setMenuOpen(false)} className={rowClass}>
+              <NavRow icon={BookOpen} title="Courses" description="Guided deep dives" />
+            </Link>
+            <a
+              href="https://creators.traitence.me"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMenuOpen(false)}
+              className={rowClass}
+            >
+              <NavRow icon={Users} title="Creators" description="creators.traitence.me" />
+            </a>
+          </motion.div>
+
+          <motion.div variants={itemVariants} className="flex flex-col gap-2.5">
+            <p className="px-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              {signedIn ? "Your account" : "Account"}
+            </p>
+            {signedIn && user ? (
+              <>
+                <Link href="/you" onClick={() => setMenuOpen(false)} className={rowClass}>
+                  <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent text-sm font-semibold text-accent-foreground">
+                    {user.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={user.avatar} alt="" className="size-full object-cover" />
+                    ) : (
+                      initials
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium">{user.name}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">
+                      {user.username ? `@${user.username}` : user.email}
+                    </span>
+                  </span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    size={18}
+                    className="shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="group flex min-h-[52px] w-full cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-3 text-left text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                    <LogOut aria-hidden="true" size={18} />
+                  </span>
+                  <span className="text-[15px] font-medium">Log out</span>
+                </button>
+              </>
+            ) : !loading ? (
+              <Link href="/login" onClick={() => setMenuOpen(false)} className={rowClass}>
+                <NavRow icon={LogIn} title="Log in" description="Access your reports & profile" />
+              </Link>
+            ) : (
+              <div className="flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl border border-border/70 bg-card/40 px-4 py-3" aria-hidden="true">
+                <span className="size-11 shrink-0 rounded-xl bg-secondary/70" />
+                <span className="flex flex-1 flex-col gap-2">
+                  <span className="h-3 w-24 rounded-full bg-secondary/70" />
+                  <span className="h-2.5 w-32 rounded-full bg-secondary/50" />
+                </span>
+              </div>
+            )}
+          </motion.div>
+
+          <motion.p
+            variants={itemVariants}
+            className="mt-1 flex items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground"
+          >
+            <UserRound aria-hidden="true" size={14} />
+            Research-informed, not a clinical diagnosis.
+          </motion.p>
+        </motion.div>
       </div>
-    </header>
+    </>
   )
 }
 
