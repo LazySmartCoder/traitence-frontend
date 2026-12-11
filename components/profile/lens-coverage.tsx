@@ -78,7 +78,7 @@ export function LensCoverage({ items }: { items: LensCoverageItem[] }) {
       <div className="mt-auto pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
           <span>Coverage updates as you complete more assessments.</span>
-          <Link href="/#explore" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/assessments" className="font-medium text-primary underline-offset-4 hover:underline">
             Explore lenses
           </Link>
         </div>

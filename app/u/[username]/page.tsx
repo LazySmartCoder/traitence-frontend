@@ -95,7 +95,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           </ul>
         )}
 
-        <Link href="/#explore" className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
+        <Link href="/assessments" className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
           Explore assessments
         </Link>
       </main>

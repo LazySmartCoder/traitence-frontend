@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { motion, useReducedMotion, type Variants } from "motion/react"
 import {
   ArrowUpRight,
@@ -9,13 +11,11 @@ import {
   Compass,
   LogIn,
   LogOut,
-  Sparkles,
   UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react"
 import { Logo } from "./logo"
-import { ExploreLink } from "./explore-link"
 import { MenuToggleIcon } from "./menu-toggle-icon"
 import { useAuth } from "@/lib/auth"
 
@@ -50,10 +50,15 @@ function NavRow({
 }
 
 export function SiteHeader() {
+  const router = useRouter()
   const { user, loading, logout } = useAuth()
   const signedIn = !loading && Boolean(user)
   const [menuOpen, setMenuOpen] = useState(false)
   const reduce = useReducedMotion()
+
+  useEffect(() => {
+    router.prefetch("/ai")
+  }, [router])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -120,40 +125,50 @@ export function SiteHeader() {
         aria-label="Site navigation"
         aria-hidden={!menuOpen}
         inert={!menuOpen}
-        className={`fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+        className={`fixed inset-0 z-50 flex flex-col overflow-hidden bg-background transition-opacity duration-300 ease-out motion-reduce:transition-none ${
           menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <motion.div
+          data-lenis-prevent
           variants={listVariants}
           initial={false}
           animate={menuOpen ? "open" : "closed"}
-          className="mx-auto flex w-full max-w-md flex-col gap-7 px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-[calc(env(safe-area-inset-top)+5.5rem)]"
+          className="flex-1 overflow-y-auto overscroll-contain"
         >
-          <motion.div variants={itemVariants} onClick={() => setMenuOpen(false)}>
-            <ExploreLink className="group flex w-full items-center gap-4 rounded-3xl bg-primary px-5 py-5 text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-foreground/10">
-                <Sparkles aria-hidden="true" size={20} />
+          <div className="mx-auto flex w-full max-w-md flex-col gap-7 px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-[calc(env(safe-area-inset-top)+5.5rem)]">
+          <motion.div variants={itemVariants}>
+            <Link
+              href="/ai"
+              prefetch
+              className="group flex w-full items-center gap-4 rounded-3xl bg-primary px-5 py-5 text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5"
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-foreground/10">
+                <Image
+                  src="/assets/Logo/TraitenceAI.png"
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="size-full object-cover"
+                />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-lg font-semibold">Decode Me</span>
-                <span className="block text-sm text-primary-foreground/70">Find your next assessment</span>
+                <span className="block text-lg font-semibold">TraitenceAI</span>
+                <span className="block text-sm text-primary-foreground/70">Your personal AI guide</span>
               </span>
               <ArrowUpRight
                 aria-hidden="true"
                 size={20}
                 className="shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
               />
-            </ExploreLink>
+            </Link>
           </motion.div>
 
           <motion.div variants={itemVariants} className="flex flex-col gap-2.5">
             <p className="px-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Explore</p>
-            <div onClick={() => setMenuOpen(false)}>
-              <ExploreLink className={rowClass}>
-                <NavRow icon={Compass} title="Assessments" description="20 free self-discovery tools" />
-              </ExploreLink>
-            </div>
+            <Link href="/assessments" onClick={() => setMenuOpen(false)} className={rowClass}>
+              <NavRow icon={Compass} title="Assessments" description="20 free self-discovery tools" />
+            </Link>
             <Link href="/courses" onClick={() => setMenuOpen(false)} className={rowClass}>
               <NavRow icon={BookOpen} title="Courses" description="Guided deep dives" />
             </Link>
@@ -228,6 +243,7 @@ export function SiteHeader() {
             <UserRound aria-hidden="true" size={14} />
             Research-informed, not a clinical diagnosis.
           </motion.p>
+          </div>
         </motion.div>
       </div>
     </>

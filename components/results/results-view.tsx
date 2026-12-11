@@ -478,7 +478,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
             <Printer className="size-4" aria-hidden="true" /> Save as PDF
           </button>
         </div>
-        <Link href="/#explore" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        <Link href="/assessments" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </section>
     </div>
   )

@@ -183,7 +183,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         <MorphBlob seed={131 + index} breathe={false} className="size-full" />
       </div>
       <header className="relative z-10 mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 pt-5">
-        <Link href="/#explore" className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground">
+        <Link href="/assessments" className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground">
           <span className="flex size-7 items-center justify-center rounded-full bg-background"><X className="size-4" aria-hidden="true" /></span>
           Save & exit
         </Link>

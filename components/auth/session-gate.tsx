@@ -276,7 +276,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
 
           {requireRegistered && registered === false && (
             <Link
-              href="/#explore"
+              href="/assessments"
               className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               Take an assessment to create your account

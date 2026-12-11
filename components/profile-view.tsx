@@ -101,7 +101,7 @@ export function ProfileView() {
         {user.completed.length === 0 ? (
           <div className="rounded-3xl bg-card p-6 text-sm text-muted-foreground">
             You haven&apos;t completed any assessments yet.{" "}
-            <Link href="/#explore" className="font-medium text-primary underline-offset-4 hover:underline">
+            <Link href="/assessments" className="font-medium text-primary underline-offset-4 hover:underline">
               Explore assessments
             </Link>
           </div>
