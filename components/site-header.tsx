@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { motion, useReducedMotion, type Variants } from "motion/react"
 import {
   ArrowUpRight,
@@ -51,6 +51,7 @@ function NavRow({
 
 export function SiteHeader() {
   const router = useRouter()
+  const pathname = usePathname()
   const { user, loading, logout } = useAuth()
   const signedIn = !loading && Boolean(user)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -59,6 +60,10 @@ export function SiteHeader() {
   useEffect(() => {
     router.prefetch("/ai")
   }, [router])
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -80,6 +85,10 @@ export function SiteHeader() {
   async function handleLogout() {
     await logout()
     setMenuOpen(false)
+  }
+
+  function handleNavClick(href: string) {
+    if (href === pathname) setMenuOpen(false)
   }
 
   const initials = user?.name
@@ -141,6 +150,7 @@ export function SiteHeader() {
             <Link
               href="/ai"
               prefetch
+              onClick={() => handleNavClick("/ai")}
               className="group flex w-full items-center gap-4 rounded-3xl bg-primary px-5 py-5 text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5"
             >
               <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-foreground/10">
@@ -166,10 +176,10 @@ export function SiteHeader() {
 
           <motion.div variants={itemVariants} className="flex flex-col gap-2.5">
             <p className="px-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Explore</p>
-            <Link href="/assessments" onClick={() => setMenuOpen(false)} className={rowClass}>
+            <Link href="/assessments" onClick={() => handleNavClick("/assessments")} className={rowClass}>
               <NavRow icon={Compass} title="Assessments" description="20 free self-discovery tools" />
             </Link>
-            <Link href="/courses" onClick={() => setMenuOpen(false)} className={rowClass}>
+            <Link href="/courses" onClick={() => handleNavClick("/courses")} className={rowClass}>
               <NavRow icon={BookOpen} title="Courses" description="Guided deep dives" />
             </Link>
             <a
@@ -189,7 +199,7 @@ export function SiteHeader() {
             </p>
             {signedIn && user ? (
               <>
-                <Link href="/you" onClick={() => setMenuOpen(false)} className={rowClass}>
+                <Link href="/you" onClick={() => handleNavClick("/you")} className={rowClass}>
                   <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent text-sm font-semibold text-accent-foreground">
                     {user.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -222,7 +232,7 @@ export function SiteHeader() {
                 </button>
               </>
             ) : !loading ? (
-              <Link href="/login" onClick={() => setMenuOpen(false)} className={rowClass}>
+              <Link href="/login" onClick={() => handleNavClick("/login")} className={rowClass}>
                 <NavRow icon={LogIn} title="Log in" description="Access your reports & profile" />
               </Link>
             ) : (

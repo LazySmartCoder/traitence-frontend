@@ -1,10 +1,10 @@
-﻿"use client"
+"use client"
 
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
 const MISSION_TEXT =
-  "Our mission is to make scientifically informed assessments, made accessible to everyone — showcase your strengths on your résumé or LinkedIn."
+  "Our mission is to make scientifically informed assessments, made accessible to everyone - showcase your strengths on your r\u00e9sum\u00e9 or LinkedIn."
 
 export function Mission() {
   const ref = useRef<HTMLElement>(null)
@@ -31,9 +31,11 @@ export function Mission() {
 
     v.muted = true
     v.defaultMuted = true
+    v.playsInline = true
     v.setAttribute("muted", "")
     v.setAttribute("playsinline", "")
     v.setAttribute("webkit-playsinline", "")
+    v.setAttribute("autoplay", "")
 
     if (!active) {
       v.pause()
@@ -41,6 +43,7 @@ export function Mission() {
     }
 
     const play = () => {
+      if (!v.paused) return
       const result = v.play()
       if (result) result.catch(() => {})
     }
@@ -48,9 +51,16 @@ export function Mission() {
     play()
     v.addEventListener("canplay", play)
     v.addEventListener("loadeddata", play)
+    v.addEventListener("loadedmetadata", play)
+    v.addEventListener("suspend", play)
+
+    const retry = window.setInterval(play, 1200)
     return () => {
+      window.clearInterval(retry)
       v.removeEventListener("canplay", play)
       v.removeEventListener("loadeddata", play)
+      v.removeEventListener("loadedmetadata", play)
+      v.removeEventListener("suspend", play)
     }
   }, [active])
 
@@ -59,12 +69,14 @@ export function Mission() {
     if (!v) return
 
     const tryPlay = () => {
+      v.muted = true
+      v.defaultMuted = true
       const result = v.play()
       if (result) result.catch(() => {})
     }
 
-    const events = ["pointerdown", "touchstart", "click", "keydown"] as const
-    events.forEach((event) => document.addEventListener(event, tryPlay, { once: true, passive: true }))
+    const events = ["pointerdown", "touchstart", "touchend", "click", "keydown", "scroll"] as const
+    events.forEach((event) => document.addEventListener(event, tryPlay, { passive: true }))
     return () => {
       events.forEach((event) => document.removeEventListener(event, tryPlay))
     }
@@ -76,15 +88,26 @@ export function Mission() {
         <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black" />
         <video
           ref={videoRef}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full min-h-full w-full min-w-full object-cover"
           autoPlay
           muted
           loop
           playsInline
           preload="auto"
           disablePictureInPicture
+          disableRemotePlayback
+          controls={false}
+          src="/assets/videos/homepage.mp4"
+          onLoadedMetadata={(event) => {
+            const v = event.currentTarget
+            v.muted = true
+            const result = v.play()
+            if (result) result.catch(() => {})
+          }}
           onCanPlay={(event) => {
-            const result = event.currentTarget.play()
+            const v = event.currentTarget
+            v.muted = true
+            const result = v.play()
             if (result) result.catch(() => {})
           }}
         >
