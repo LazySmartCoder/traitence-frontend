@@ -17,7 +17,7 @@ export function AiSplash() {
         initial={reduce ? false : { scale: 0.35, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={
-          reduce ? { duration: 0 } : { type: "spring", stiffness: 240, damping: 16, mass: 0.9 }
+          reduce ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 18, mass: 1.1 }
         }
         className="relative flex size-48 items-center justify-center"
       >

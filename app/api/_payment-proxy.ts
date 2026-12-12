@@ -33,11 +33,27 @@ export async function proxyRequest(request: Request, path: string) {
       redirect: "manual",
     })
 
+    const contentType = upstream.headers.get("content-type") || "application/json"
+    const isStream = contentType.includes("application/x-ndjson") || contentType.includes("text/event-stream")
+
+    if (isStream && upstream.body) {
+      const response = new NextResponse(upstream.body, {
+        status: upstream.status,
+        headers: {
+          "content-type": contentType,
+          "cache-control": "no-cache, no-transform",
+          "x-accel-buffering": "no",
+        },
+      })
+      relayCookies(upstream, response)
+      return response
+    }
+
     const data = await upstream.text()
     const response = new NextResponse(data, {
       status: upstream.status,
       headers: {
-        "content-type": upstream.headers.get("content-type") || "application/json",
+        "content-type": contentType,
       },
     })
     relayCookies(upstream, response)

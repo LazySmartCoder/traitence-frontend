@@ -135,26 +135,6 @@ export function AiSandbox() {
 
       <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:py-24 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-card ring-1 ring-border/60">
-              <Image
-                src="/assets/Logo/TraitenceAI.png"
-                alt=""
-                width={36}
-                height={36}
-                className="size-full object-cover"
-              />
-            </span>
-            <span className="text-sm font-semibold">TraitenceAI</span>
-            <span className="flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent/70 motion-reduce:hidden" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-              </span>
-              Live preview
-            </span>
-          </div>
-
           <h2 id="ai-title" className="text-balance text-4xl font-semibold tracking-tight md:text-5xl">
             Your reports, turned into a conversation.
           </h2>
@@ -244,7 +224,7 @@ function DesktopSandbox({ index, typed, messages, phase, reduce }: SandboxViewPr
         <span className="size-2.5 rounded-full bg-border" />
         <span className="mx-auto flex items-center gap-1.5 rounded-md bg-background/70 px-3 py-1 text-[10px] text-muted-foreground">
           <Lock className="size-2.5" aria-hidden="true" />
-          traitence.ai/ai
+          traitence.me/ai
         </span>
         <span className="w-10" />
       </div>
@@ -382,7 +362,7 @@ function Bubble({ message, reduce, compact }: { message: Message; reduce: boolea
       {!isUser && <AiAvatar size={compact ? 22 : 26} />}
       <p
         className={cn(
-          "whitespace-pre-wrap rounded-2xl leading-relaxed shadow-sm",
+          "whitespace-pre-wrap rounded-lg leading-relaxed shadow-sm",
           compact ? "max-w-[85%] px-3 py-2 text-[11.5px]" : "max-w-[82%] px-3.5 py-2.5 text-[12px]",
           isUser
             ? "rounded-br-sm bg-primary text-primary-foreground"
@@ -401,7 +381,7 @@ function Thinking({ reduce, compact }: { reduce: boolean; compact: boolean }) {
       <AiAvatar size={compact ? 22 : 26} />
       <div
         className={cn(
-          "flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-border/60 bg-card shadow-sm",
+          "flex items-center gap-1.5 rounded-lg rounded-bl-sm border border-border/60 bg-card shadow-sm",
           compact ? "px-3 py-3" : "px-3.5 py-3.5",
         )}
       >

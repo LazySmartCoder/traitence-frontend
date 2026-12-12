@@ -257,9 +257,13 @@ export function SiteFooter() {
         <Logo />
         <p className="max-w-md text-pretty leading-relaxed">
           Traitence assessments are research-informed tools for reflection and growth. They are not clinical diagnoses.
-          If you are struggling, please reach out to a qualified professional.
+          If you are struggling, please reach out to a qualified professional. For more details, read our{" "}
+          <Link href="/tac" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Terms and Conditions
+          </Link>
+          .
         </p>
-        <p>Ac {new Date().getFullYear()} Traitence</p>
+        <p>© {new Date().getFullYear()} Traitence</p>
       </div>
     </footer>
   )

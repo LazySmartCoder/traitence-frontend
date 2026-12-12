@@ -6,14 +6,10 @@ import { useEffect, useRef, useState } from "react"
 const MISSION_TEXT =
   "Our mission is to make scientifically informed assessments, made accessible to everyone — showcase your strengths on your résumé or LinkedIn."
 
-const POSTER =
-  "https://images.unsplash.com/photo-1728218948405-d749e7d1851e?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
-
 export function Mission() {
   const ref = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const [active, setActive] = useState(false)
-  const [ready, setReady] = useState(false)
   const reduceMotion = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
   const y = useTransform(scrollYProgress, [0, 1], reduceMotion ? ["0%", "0%"] : ["-8%", "8%"])
@@ -22,15 +18,8 @@ export function Mission() {
     const el = ref.current
     if (!el) return
     const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setActive(true)
-          setReady(true)
-        } else {
-          setActive(false)
-        }
-      },
-      { rootMargin: "300px 0px", threshold: 0.1 }
+      ([entry]) => setActive(entry.isIntersecting),
+      { rootMargin: "400px 0px", threshold: 0.05 },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -39,35 +28,68 @@ export function Mission() {
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
+
     v.muted = true
     v.defaultMuted = true
-    if (active) {
-      const p = v.play()
-      if (p) p.catch(() => {})
-    } else {
+    v.setAttribute("muted", "")
+    v.setAttribute("playsinline", "")
+    v.setAttribute("webkit-playsinline", "")
+
+    if (!active) {
       v.pause()
+      return
     }
-  }, [active, ready])
+
+    const play = () => {
+      const result = v.play()
+      if (result) result.catch(() => {})
+    }
+
+    play()
+    v.addEventListener("canplay", play)
+    v.addEventListener("loadeddata", play)
+    return () => {
+      v.removeEventListener("canplay", play)
+      v.removeEventListener("loadeddata", play)
+    }
+  }, [active])
+
+  useEffect(() => {
+    const v = videoRef.current
+    if (!v) return
+
+    const tryPlay = () => {
+      const result = v.play()
+      if (result) result.catch(() => {})
+    }
+
+    const events = ["pointerdown", "touchstart", "click", "keydown"] as const
+    events.forEach((event) => document.addEventListener(event, tryPlay, { once: true, passive: true }))
+    return () => {
+      events.forEach((event) => document.removeEventListener(event, tryPlay))
+    }
+  }, [])
 
   return (
     <section ref={ref} aria-label="Our mission" className="relative min-h-[100svh] overflow-hidden bg-neutral-900">
       <motion.div style={{ y }} className="absolute inset-0 -top-[8%] h-[116%] w-full" aria-hidden="true">
-        <img src={POSTER} alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" />
-        {ready && (
-          <video
-            ref={videoRef}
-            className="absolute inset-0 h-full w-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            poster={POSTER}
-            disablePictureInPicture
-          >
-            <source src="/assets/videos/homepage.mp4" type="video/mp4" />
-          </video>
-        )}
+        <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black" />
+        <video
+          ref={videoRef}
+          className="absolute inset-0 h-full w-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          onCanPlay={(event) => {
+            const result = event.currentTarget.play()
+            if (result) result.catch(() => {})
+          }}
+        >
+          <source src="/assets/videos/homepage.mp4" type="video/mp4" />
+        </video>
       </motion.div>
 
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" />
