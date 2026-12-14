@@ -10,6 +10,33 @@ import { MODULE_BY_CODE, moduleCodeForSlug } from "@/lib/module-codes"
 import { MorphBlob } from "./morph-blob"
 import { LensCoverage } from "./profile/lens-coverage"
 
+export type ProfileData = {
+  username: string | null
+  name: string
+  email?: string
+  mobile?: string
+  avatar: string
+  subscribed?: boolean
+  details?: { email?: string | null; mobile?: string | null; is_masked?: boolean } | null
+  completed: {
+    module_id: string
+    module_name: string
+    overall_score: number | null
+    completed_at: string | null
+    report_id: number
+    top_dimension?: string | null
+    short_description?: string | null
+    summary?: string | null
+    archetype?: {
+      id?: string | null
+      name?: string | null
+      tagline?: string | null
+      theme?: string | null
+      image_url?: string | null
+    } | null
+  }[]
+}
+
 function ArchetypeImage({
   src,
   alt,
@@ -27,9 +54,11 @@ function ArchetypeImage({
   return <img src={src} alt={alt} className={className} onError={() => setBroken(true)} />
 }
 
-export function ProfileView() {
-  const { user } = useAuth()
+export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData; mode?: "self" | "public" } = {}) {
+  const { user: authUser } = useAuth()
   const [showPlanTip, setShowPlanTip] = useState(false)
+  const isPublic = mode === "public"
+  const user = profile ?? (authUser as ProfileData | null)
 
   if (!user) {
     return (
@@ -57,6 +86,10 @@ export function ProfileView() {
     }
   })
 
+  const contactEmail = isPublic ? (user.details?.email ?? null) : (user.email ?? null)
+  const contactMobile = isPublic ? (user.details?.mobile ?? null) : (user.mobile ?? null)
+  const detailsMasked = Boolean(isPublic && user.details?.is_masked)
+
   return (
     <div className="flex flex-col gap-10">
       <div className="grid gap-4 lg:grid-cols-5">
@@ -70,7 +103,7 @@ export function ProfileView() {
                 <img src={user.avatar} alt="" className="size-16 rounded-full object-cover ring-2 ring-background/20" />
               ) : (
                 <span className="flex size-16 items-center justify-center rounded-full bg-background/15 text-2xl font-semibold">
-                  {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
+                  {(user.name || contactEmail || "?").slice(0, 1).toUpperCase()}
                 </span>
               )}
               {user.subscribed && (
@@ -106,55 +139,73 @@ export function ProfileView() {
             <div className="min-w-0">
               <p className="truncate text-2xl font-semibold tracking-tight">{user.name || "Your profile"}</p>
               <p className="truncate text-sm text-background/60">
-                {user.username ? `@${user.username}` : "No public username yet"}
+                {user.username ? `@${user.username}` : (isPublic ? "Traitence member" : "No public username yet")}
               </p>
             </div>
           </div>
           <div className="relative flex flex-col gap-2.5 text-sm">
-            <div className="flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
-                <Mail className="size-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Email</p>
-                <p className="truncate font-medium">{user.email}</p>
+            {contactEmail && (
+              <div className="flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                  <Mail className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Email</p>
+                  {detailsMasked ? (
+                    <p className="truncate font-medium tracking-wide">{contactEmail}</p>
+                  ) : (
+                    <a href={`mailto:${contactEmail}`} className="truncate font-medium underline-offset-4 hover:underline block">
+                      {contactEmail}
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-            {user.mobile && (
+            )}
+            {contactMobile && (
               <div className="flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
                   <Phone className="size-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Mobile</p>
-                  <p className="truncate font-medium">{user.mobile}</p>
+                  {detailsMasked ? (
+                    <p className="truncate font-medium tracking-wide">{contactMobile}</p>
+                  ) : (
+                    <a href={`tel:${contactMobile}`} className="truncate font-medium underline-offset-4 hover:underline block">
+                      {contactMobile}
+                    </a>
+                  )}
                 </div>
               </div>
             )}
-            <Link
-              href="/you/edit"
-              className="group flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3 transition-colors hover:bg-background/[0.12]"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
-                <Pencil className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Actions</span>
-                <span className="block font-medium">Edit profile</span>
-              </span>
-              <ArrowRight className="size-4 text-background/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </Link>
+            {!isPublic && (
+              <Link
+                href="/you/edit"
+                className="group flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3 transition-colors hover:bg-background/[0.12]"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                  <Pencil className="size-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Actions</span>
+                  <span className="block font-medium">Edit profile</span>
+                </span>
+                <ArrowRight className="size-4 text-background/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
-          <div className="relative mt-auto flex items-center justify-between gap-4 border-t border-background/10 pt-4 text-sm">
-            <span className="text-background/60">Public profile</span>
-            <Link
-              href={user.username ? `/u/${user.username}` : "/you/edit"}
-              className="inline-flex items-center gap-1 font-medium transition-colors hover:text-background/80"
-            >
-              {user.username ? "View" : "Set up"}
-              <ArrowRight className="size-4" />
-            </Link>
-          </div>
+          {!isPublic && (
+            <div className="relative mt-auto flex items-center justify-between gap-4 border-t border-background/10 pt-4 text-sm">
+              <span className="text-background/60">Public profile</span>
+              <Link
+                href={user.username ? `/u/${user.username}` : "/you/edit"}
+                className="inline-flex items-center gap-1 font-medium transition-colors hover:text-background/80"
+              >
+                {user.username ? "View" : "Set up"}
+                <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          )}
         </div>
 
         <LensCoverage items={coverage} />
@@ -165,14 +216,18 @@ export function ProfileView() {
           <h2 id="attended" className="text-2xl font-semibold tracking-tight">
             Attended assessments
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Reports you&apos;ve completed.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{isPublic ? "Reports completed on Traitence." : "Reports you've completed."}</p>
         </div>
         {user.completed.length === 0 ? (
           <div className="rounded-3xl bg-card p-6 text-sm text-muted-foreground">
-            You haven&apos;t completed any assessments yet.{" "}
-            <Link href="/assessments" className="font-medium text-primary underline-offset-4 hover:underline">
-              Explore assessments
-            </Link>
+            {isPublic ? "No completed reports to show yet." : (
+              <>
+                You haven&apos;t completed any assessments yet.{" "}
+                <Link href="/assessments" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Explore assessments
+                </Link>
+              </>
+            )}
           </div>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -191,6 +246,7 @@ export function ProfileView() {
                       timeZone: "UTC",
                     }).format(completedAt)
                   : null
+              const desc = item.short_description || item.summary
               return (
                 <motion.li
                   key={`${item.module_id}-${item.report_id}`}
@@ -200,7 +256,7 @@ export function ProfileView() {
                   transition={{ delay: i * 0.04 }}
                 >
                   <Link
-                    href={`/assessments/${slug}/results`}
+                    href={isPublic ? `/assessments/${slug}` : `/assessments/${slug}/results`}
                     className="group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-muted/60"
                   >
                     <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[21/9]">
@@ -232,14 +288,14 @@ export function ProfileView() {
                         <span className="block truncate font-semibold">{assessment?.title ?? item.module_name}</span>
                         <span className="mt-1 block text-sm text-muted-foreground">
                           {assessment ? categoryLabel(assessment.category) : "Assessment"}
-                          {item.top_dimension ? ` · Leads with ${item.top_dimension}` : ""}
+                          {item.top_dimension ? ` ? Leads with ${item.top_dimension}` : ""}
                         </span>
                         {archetype?.tagline && (
                           <span className="mt-1 block text-sm font-medium text-primary/90">{archetype.tagline}</span>
                         )}
-                        {item.short_description && (
+                        {desc && (
                           <span className="mt-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                            {item.short_description}
+                            {desc}
                           </span>
                         )}
                       </span>

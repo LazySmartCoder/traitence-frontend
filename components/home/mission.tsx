@@ -1,6 +1,7 @@
 "use client"
 
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
+import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
 const MISSION_TEXT =
@@ -104,10 +105,16 @@ export function Mission() {
 
       <div aria-hidden="true" className="absolute inset-0 bg-black/45" />
 
-      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl items-center justify-center px-6 py-16 text-center">
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col items-center justify-center gap-8 px-6 py-16 text-center">
         <p className="text-balance text-2xl font-semibold leading-tight tracking-tight text-white md:text-4xl lg:text-5xl">
           {MISSION_TEXT}
         </p>
+        <Link
+          href="/assessments"
+          className="inline-flex items-center justify-center rounded-full bg-white px-7 py-3 text-sm font-semibold text-neutral-900 transition-colors hover:bg-white/90"
+        >
+          Decode Yourself
+        </Link>
       </div>
     </section>
   )
