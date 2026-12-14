@@ -1,9 +1,50 @@
 import type { Metadata } from "next"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
+const DESCRIPTION =
+  "Read the Traitence terms and conditions covering fair use of our assessments, reports and TraitenceAI, your account responsibilities, payments, content and intellectual property, privacy and how we update the service. Traitence provides research-informed tools for reflection and growth — not clinical diagnoses or professional advice."
+
 export const metadata: Metadata = {
   title: "Terms and Conditions",
-  description: "The terms and conditions for using Traitence assessments, reports and TraitenceAI.",
+  description: DESCRIPTION,
+  keywords: [
+    "Traitence terms",
+    "terms and conditions",
+    "Traitence legal",
+    "user agreement",
+    "Traitence account terms",
+    "Traitence payments",
+    "Traitence privacy",
+    "intellectual property",
+    "Traitence disclaimer",
+    "research-informed assessments disclaimer",
+    "not professional advice",
+    "Traitence policies",
+    "service terms",
+    "Traitence usage terms",
+    "Traitence legal information",
+    "terms of service",
+    "Traitence conditions",
+    "user responsibilities",
+    "Traitence compliance",
+    "assessment disclaimer",
+  ],
+  alternates: { canonical: "/tac" },
+  openGraph: {
+    type: "website",
+    siteName: "Traitence",
+    title: "Terms and Conditions | Traitence",
+    description: DESCRIPTION,
+    url: "/tac",
+    images: [{ url: "/assets/Logo/LogoCircle.png", alt: "Traitence logo" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Terms and Conditions | Traitence",
+    description:
+      "The terms and conditions for using Traitence assessments, reports and TraitenceAI.",
+  },
+  robots: { index: true, follow: true },
 }
 
 const SECTIONS = [

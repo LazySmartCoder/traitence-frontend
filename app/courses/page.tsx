@@ -1,6 +1,54 @@
-﻿import Link from "next/link"
+﻿import type { Metadata } from "next"
+import Link from "next/link"
 import { ArrowUpRight, Leaf, Sparkles, Sun } from "lucide-react"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
+
+const DESCRIPTION =
+  "Traitence Courses are guided deep dives into mental growth and wellbeing — covering mindfulness, resilience, self-awareness and personal development. Built for real life and paced for you, each path turns self-insight into practical habits. Courses are coming soon; explore our free assessments while you wait and start discovering yourself today."
+
+export const metadata: Metadata = {
+  title: "Courses",
+  description: DESCRIPTION,
+  keywords: [
+    "Traitence Courses",
+    "mental growth courses",
+    "wellbeing courses",
+    "mindfulness courses",
+    "resilience courses",
+    "self-awareness courses",
+    "personal development courses",
+    "online self-improvement courses",
+    "mental wellbeing learning",
+    "emotional intelligence course",
+    "personal growth path",
+    "mindfulness practice",
+    "stress management course",
+    "building resilience",
+    "self-discovery learning",
+    "guided personal growth",
+    "mental health education",
+    "life skills courses",
+    "self-improvement for professionals",
+    "Traitence learning",
+  ],
+  alternates: { canonical: "/courses" },
+  openGraph: {
+    type: "website",
+    siteName: "Traitence",
+    title: "Courses | Traitence",
+    description: DESCRIPTION,
+    url: "/courses",
+    images: [{ url: "/assets/Logo/LogoCircle.png", alt: "Traitence logo" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Courses | Traitence",
+    description:
+      "Guided deep dives into mental growth and wellbeing — mindfulness, resilience, self-awareness and personal development.",
+    images: ["/assets/Logo/LogoCircle.png"],
+  },
+  robots: { index: true, follow: true },
+}
 
 const topics = ["Mental growth", "Wellbeing", "Mindfulness", "Resilience", "Self-awareness"]
 

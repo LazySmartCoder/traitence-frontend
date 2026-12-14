@@ -2,10 +2,51 @@ import type { Metadata } from "next"
 import { AssessmentExplorer } from "@/components/assessment-explorer"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
+const DESCRIPTION =
+  "Explore 20 free, research-informed assessments on Traitence. Measure intelligence and cognitive ability, personality, psychology, behaviour and mental strength through puzzles, scales and real-life scenarios. Complete any test in minutes, get detailed reports with radar maps and dimension scores, and discover practical experiments to grow — no clinical diagnosis, just clear self-insight."
+
 export const metadata: Metadata = {
-  title: "All assessments",
-  description:
-    "Explore 20 free, research-informed assessments across intelligence, personality, psychology, behaviour and mental strength.",
+  title: "Assessments",
+  description: DESCRIPTION,
+  keywords: [
+    "Traitence assessments",
+    "free online assessments",
+    "self-discovery tests",
+    "intelligence tests",
+    "personality tests",
+    "psychology tests",
+    "behaviour tests",
+    "mental strength tests",
+    "free IQ test",
+    "emotional intelligence test",
+    "big five personality test",
+    "cognitive ability assessment",
+    "career orientation test",
+    "resilience test",
+    "stress management assessment",
+    "confidence and self-esteem test",
+    "leadership potential test",
+    "focus and attention test",
+    "relationship intelligence test",
+    "research-informed psychometric tests",
+  ],
+  alternates: { canonical: "/assessments" },
+  openGraph: {
+    type: "website",
+    siteName: "Traitence",
+    title: "Assessments | Traitence",
+    description: DESCRIPTION,
+    url: "/assessments",
+    images: [{ url: "/assets/Logo/LogoCircle.png", alt: "Traitence logo" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Assessments | Traitence",
+    description:
+      "20 free, research-informed self-discovery assessments across intelligence, personality, psychology, behaviour and mental strength.",
+    images: ["/assets/Logo/LogoCircle.png"],
+  },
+  robots: { index: true, follow: true },
 }
 
 export default function AssessmentsPage() {

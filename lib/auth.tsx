@@ -4,6 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { apiFetch } from "./api-client"
 import { clearEmail, clearSession, saveEmail } from "./store"
 
+export type CompletedArchetype = {
+  id?: string | null
+  name?: string | null
+  tagline?: string | null
+  theme?: string | null
+  image_url?: string | null
+}
+
 export type CompletedReport = {
   module_id: string
   module_name: string
@@ -12,6 +20,7 @@ export type CompletedReport = {
   report_id: number
   top_dimension: string | null
   short_description?: string | null
+  archetype?: CompletedArchetype | null
 }
 
 export type AuthUser = {
@@ -21,6 +30,7 @@ export type AuthUser = {
   mobile: string
   avatar: string
   subscribed: boolean
+  show_public_details: boolean
   completed: CompletedReport[]
 }
 

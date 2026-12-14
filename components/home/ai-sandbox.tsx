@@ -184,7 +184,7 @@ export function AiSandbox() {
           </div>
         </div>
 
-        <div className="relative" aria-hidden="true">
+        <div className="pointer-events-none relative select-none" aria-hidden="true">
           <div className="relative hidden md:block">
             <DesktopSandbox
               index={index}
@@ -330,7 +330,7 @@ function ChatThread({ messages, phase, reduce, compact = false }: ChatThreadProp
   }, [messages, phase, reduce])
 
   return (
-    <div ref={ref} data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+    <div ref={ref} className="min-h-0 flex-1 overflow-hidden px-3 py-4">
       {messages.length === 0 && phase !== "thinking" ? (
         <div className="flex h-full flex-col items-center justify-center text-center">
           <AiAvatar size={compact ? 32 : 38} />

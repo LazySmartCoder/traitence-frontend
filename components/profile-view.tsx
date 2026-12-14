@@ -1,16 +1,35 @@
 "use client"
 
 import { motion } from "motion/react"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Crown, Mail, Pencil, Phone } from "lucide-react"
 import Link from "next/link"
+import { useState } from "react"
 import { assessments, categories, categoryLabel } from "@/lib/assessments"
 import { useAuth } from "@/lib/auth"
 import { MODULE_BY_CODE, moduleCodeForSlug } from "@/lib/module-codes"
 import { MorphBlob } from "./morph-blob"
 import { LensCoverage } from "./profile/lens-coverage"
 
+function ArchetypeImage({
+  src,
+  alt,
+  seed,
+  className,
+}: {
+  src?: string | null
+  alt: string
+  seed: number
+  className?: string
+}) {
+  const [broken, setBroken] = useState(false)
+  if (!src || broken) return <MorphBlob seed={seed} className={className ?? "size-full"} />
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} className={className} onError={() => setBroken(true)} />
+}
+
 export function ProfileView() {
   const { user } = useAuth()
+  const [showPlanTip, setShowPlanTip] = useState(false)
 
   if (!user) {
     return (
@@ -46,13 +65,44 @@ export function ProfileView() {
             <MorphBlob seed={7} className="size-full" />
           </div>
           <div className="relative flex items-center gap-4">
-            {user.avatar ? (
-              <img src={user.avatar} alt="" className="size-16 rounded-full object-cover ring-2 ring-background/20" />
-            ) : (
-              <span className="flex size-16 items-center justify-center rounded-full bg-background/15 text-2xl font-semibold">
-                {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
-              </span>
-            )}
+            <div className="relative shrink-0">
+              {user.avatar ? (
+                <img src={user.avatar} alt="" className="size-16 rounded-full object-cover ring-2 ring-background/20" />
+              ) : (
+                <span className="flex size-16 items-center justify-center rounded-full bg-background/15 text-2xl font-semibold">
+                  {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              {user.subscribed && (
+                <span className="absolute -bottom-1 -right-1 z-20">
+                  <button
+                    type="button"
+                    aria-label="Traitence Plus"
+                    aria-expanded={showPlanTip}
+                    onMouseEnter={() => setShowPlanTip(true)}
+                    onMouseLeave={() => setShowPlanTip(false)}
+                    onFocus={() => setShowPlanTip(true)}
+                    onBlur={() => setShowPlanTip(false)}
+                    onClick={() => setShowPlanTip(true)}
+                    className="flex size-6 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 shadow-sm ring-2 ring-foreground transition-transform hover:scale-110 focus:outline-none focus-visible:ring-4"
+                  >
+                    <Crown className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                  {showPlanTip && (
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-max whitespace-nowrap rounded-lg bg-background px-2.5 py-1.5 text-left text-xs font-medium leading-snug text-foreground shadow-lg ring-1 ring-black/5"
+                    >
+                      Traitence Plus
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-full left-2 size-2 translate-y-1/2 rotate-45 bg-background"
+                      />
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
             <div className="min-w-0">
               <p className="truncate text-2xl font-semibold tracking-tight">{user.name || "Your profile"}</p>
               <p className="truncate text-sm text-background/60">
@@ -60,26 +110,45 @@ export function ProfileView() {
               </p>
             </div>
           </div>
-          <dl className="relative flex flex-col gap-3 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <dt className="text-background/60">Email</dt>
-              <dd className="truncate font-medium">{user.email}</dd>
+          <div className="relative flex flex-col gap-2.5 text-sm">
+            <div className="flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                <Mail className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Email</p>
+                <p className="truncate font-medium">{user.email}</p>
+              </div>
             </div>
             {user.mobile && (
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-background/60">Mobile</dt>
-                <dd className="truncate font-medium">{user.mobile}</dd>
+              <div className="flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                  <Phone className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Mobile</p>
+                  <p className="truncate font-medium">{user.mobile}</p>
+                </div>
               </div>
             )}
-            <div className="flex items-center justify-between gap-4">
-              <dt className="text-background/60">Plan</dt>
-              <dd className="font-medium">{user.subscribed ? "Subscribed" : "Free"}</dd>
-            </div>
-          </dl>
+            <Link
+              href="/you/edit"
+              className="group flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3 transition-colors hover:bg-background/[0.12]"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                <Pencil className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Actions</span>
+                <span className="block font-medium">Edit profile</span>
+              </span>
+              <ArrowRight className="size-4 text-background/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+          </div>
           <div className="relative mt-auto flex items-center justify-between gap-4 border-t border-background/10 pt-4 text-sm">
             <span className="text-background/60">Public profile</span>
             <Link
-              href={user.username ? `/u/${user.username}` : "/profile"}
+              href={user.username ? `/u/${user.username}` : "/you/edit"}
               className="inline-flex items-center gap-1 font-medium transition-colors hover:text-background/80"
             >
               {user.username ? "View" : "Set up"}
@@ -111,6 +180,7 @@ export function ProfileView() {
               const module = MODULE_BY_CODE[item.module_id.toUpperCase()]
               const slug = module?.slug ?? item.module_id
               const assessment = module ? assessments.find((a) => a.slug === module.slug) : undefined
+              const archetype = item.archetype
               const completedAt = item.completed_at ? new Date(item.completed_at) : null
               const completedDate =
                 completedAt && !Number.isNaN(completedAt.getTime())
@@ -131,32 +201,61 @@ export function ProfileView() {
                 >
                   <Link
                     href={`/assessments/${slug}/results`}
-                    className="flex items-center justify-between gap-4 rounded-2xl bg-card p-5 transition-colors hover:bg-muted/60"
+                    className="group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-muted/60"
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{assessment?.title ?? item.module_name}</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        {assessment ? categoryLabel(assessment.category) : "Assessment"}
-                        {item.top_dimension ? ` · Leads with ${item.top_dimension}` : ""}
-                      </span>
-                      {item.short_description && (
-                        <span className="mt-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                          {item.short_description}
+                    <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[21/9]">
+                      <ArchetypeImage
+                        src={archetype?.image_url}
+                        alt={archetype?.name ? `${archetype.name} archetype` : "Archetype"}
+                        seed={(assessment?.seed ?? 11) + i}
+                        className="size-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"
+                      />
+                      {archetype?.name && (
+                        <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 sm:p-4">
+                          <span className="line-clamp-1 text-sm font-semibold text-white drop-shadow sm:text-base">
+                            {archetype.name}
+                          </span>
+                          {archetype.theme && (
+                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/90 backdrop-blur">
+                              {archetype.theme}
+                            </span>
+                          )}
                         </span>
                       )}
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-                      <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tabular-nums text-secondary-foreground">
-                        {item.overall_score === null ? "Score unavailable" : `${Math.round(item.overall_score)}%`}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {completedDate ? (
-                          <time dateTime={item.completed_at ?? undefined}>{completedDate}</time>
-                        ) : (
-                          "Date unavailable"
+                    </div>
+                    <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{assessment?.title ?? item.module_name}</span>
+                        <span className="mt-1 block text-sm text-muted-foreground">
+                          {assessment ? categoryLabel(assessment.category) : "Assessment"}
+                          {item.top_dimension ? ` · Leads with ${item.top_dimension}` : ""}
+                        </span>
+                        {archetype?.tagline && (
+                          <span className="mt-1 block text-sm font-medium text-primary/90">{archetype.tagline}</span>
+                        )}
+                        {item.short_description && (
+                          <span className="mt-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                            {item.short_description}
+                          </span>
                         )}
                       </span>
-                    </span>
+                      <span className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
+                        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tabular-nums text-secondary-foreground">
+                          {item.overall_score === null ? "Score unavailable" : `${Math.round(item.overall_score)}%`}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {completedDate ? (
+                            <time dateTime={item.completed_at ?? undefined}>{completedDate}</time>
+                          ) : (
+                            "Date unavailable"
+                          )}
+                        </span>
+                      </span>
+                    </div>
                   </Link>
                 </motion.li>
               )

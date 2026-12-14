@@ -18,7 +18,54 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug: param } = await params
   const realSlug = slugFromParam(param) ?? param
   const a = getAssessment(realSlug)
-  return a ? { title: `${a.title} assessment`, description: a.description } : {}
+  if (!a) return {}
+  const code = moduleCodeForSlug(realSlug) ?? realSlug
+  const category = categoryLabel(a.category)
+  const canonicalPath = `/assessments/${code}`
+  const title = `${a.title} assessment`
+  const keywords = [
+    a.title,
+    `${a.title} test`,
+    `${a.title} assessment`,
+    `${category} test`,
+    `${category} assessment`,
+    "Traitence assessment",
+    "free online assessment",
+    "self-discovery test",
+    "research-informed assessment",
+    "personality test",
+    "psychology test",
+    "intelligence test",
+    "behaviour test",
+    "mental strength test",
+    "free personality test",
+    "online psychometric test",
+    "self-awareness test",
+    "personal growth",
+    "strengths assessment",
+    "cognitive ability test",
+  ]
+  return {
+    title,
+    description: a.description,
+    keywords,
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      type: "article",
+      siteName: "Traitence",
+      title: `${title} | Traitence`,
+      description: a.description,
+      url: canonicalPath,
+      images: [{ url: "/assets/Logo/LogoCircle.png", alt: "Traitence logo" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | Traitence`,
+      description: a.description,
+      images: ["/assets/Logo/LogoCircle.png"],
+    },
+    robots: { index: true, follow: true },
+  }
 }
 
 async function getBankMeta(code: string) {

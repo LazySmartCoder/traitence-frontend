@@ -11,6 +11,7 @@ import {
   Compass,
   LogIn,
   LogOut,
+  MessageSquareQuote,
   UserRound,
   Users,
   type LucideIcon,
@@ -182,6 +183,9 @@ export function SiteHeader() {
             <Link href="/courses" onClick={() => handleNavClick("/courses")} className={rowClass}>
               <NavRow icon={BookOpen} title="Courses" description="Guided deep dives" />
             </Link>
+            <Link href="/reviews" onClick={() => handleNavClick("/reviews")} className={rowClass}>
+              <NavRow icon={MessageSquareQuote} title="Reviews" description="What professionals say about us" />
+            </Link>
             <a
               href="https://creators.traitence.me"
               target="_blank"
@@ -263,17 +267,41 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
-        <Logo />
-        <p className="max-w-md text-pretty leading-relaxed">
-          Traitence assessments are research-informed tools for reflection and growth. They are not clinical diagnoses.
-          If you are struggling, please reach out to a qualified professional. For more details, read our{" "}
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-10 text-sm text-muted-foreground">
+        <nav aria-label="Site links" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link href="/ai" className="font-medium text-foreground underline-offset-4 hover:underline">
+            TraitenceAI
+          </Link>
+          <Link href="/assessments" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Assessments
+          </Link>
+          <Link href="/courses" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Courses
+          </Link>
+          <a
+            href="https://creators.traitence.me"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Creators
+          </a>
           <Link href="/tac" className="font-medium text-foreground underline-offset-4 hover:underline">
             Terms and Conditions
           </Link>
-          .
-        </p>
-        <p>© {new Date().getFullYear()} Traitence</p>
+        </nav>
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <Logo />
+          <p className="max-w-md text-pretty leading-relaxed">
+            Traitence assessments are research-informed tools for reflection and growth. They are not clinical diagnoses.
+            If you are struggling, please reach out to a qualified professional. For more details, read our{" "}
+            <Link href="/tac" className="font-medium text-foreground underline-offset-4 hover:underline">
+              Terms and Conditions
+            </Link>
+            .
+          </p>
+          <p>© {new Date().getFullYear()} Traitence</p>
+        </div>
       </div>
     </footer>
   )

@@ -18,6 +18,7 @@ type PublicProfile = {
   username: string
   name: string
   avatar: string
+  details?: { email?: string | null; mobile?: string | null } | null
   completed: CompletedReport[]
 }
 
@@ -34,9 +35,10 @@ async function getProfile(username: string): Promise<PublicProfile | null> {
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params
   const profile = await getProfile(decodeURIComponent(username))
+  const robots = { index: false, follow: true } as const
   return profile
-    ? { title: `${profile.name} (@${profile.username})`, description: `${profile.name} on Traitence.` }
-    : { title: "Profile not found" }
+    ? { title: `${profile.name} (@${profile.username})`, description: `${profile.name} on Traitence.`, robots }
+    : { title: "Profile not found", robots }
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
@@ -64,6 +66,39 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             </p>
           </div>
         </header>
+
+        {profile.details && (profile.details.email || profile.details.mobile) && (
+          <section aria-labelledby="contact" className="flex flex-col gap-3 rounded-3xl bg-card p-6">
+            <h2 id="contact" className="text-lg font-semibold tracking-tight">
+              Contact
+            </h2>
+            <dl className="flex flex-col gap-2 text-sm">
+              {profile.details.email && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <dt className="font-medium text-muted-foreground">Email</dt>
+                  <dd>
+                    <a
+                      href={`mailto:${profile.details.email}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {profile.details.email}
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {profile.details.mobile && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <dt className="font-medium text-muted-foreground">Phone</dt>
+                  <dd>
+                    <a href={`tel:${profile.details.mobile}`} className="underline-offset-4 hover:underline">
+                      {profile.details.mobile}
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
 
         {profile.completed.length === 0 ? (
           <p className="rounded-3xl bg-card p-6 text-sm text-muted-foreground">No completed reports to show yet.</p>
