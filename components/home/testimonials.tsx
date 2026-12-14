@@ -1,9 +1,9 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
-import { ArrowUpRight, BadgeCheck, Quote, Sparkles, Star } from "lucide-react"
+import { AlertCircle, ArrowUpRight, BadgeCheck, Quote, Sparkles, Star } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 
@@ -22,52 +22,52 @@ type Review = {
 
 const REVIEWS: Review[] = [
   {
-    name: "Dr. Ananya Rao",
-    role: "Organisational Psychologist · MindWorks",
+    name: "Lakshmi Prasanna",
+    role: "Student · Presidency College",
     quote:
-      "What struck me is how carefully the reports separate signal from noise. Traitence turns a long assessment into language a client can actually use in a session — calm, specific, and never overreaching.",
-    initials: "AR",
+      "I never thought an IQ test could be this interesting. Traitence helped me understand my thinking ability and gave me a certificate which I proudly shared on LinkedIn. It feels good to show my skills to others.",
+    initials: "LP",
     rating: 5,
-    tags: ["Clinical clarity", "Report depth"],
+    tags: ["IQ assessment", "Certificate"],
     base: "#244b37",
     deep: "#0f2419",
     glow: "#bce8a3",
     seed: 31,
   },
   {
-    name: "Marcus Feld",
-    role: "Talent Director · Northline",
+    name: "Harsh Gupta",
+    role: "Student · Manipal University Jaipur (MUJ)",
     quote:
-      "We use Traitence as a conversation starter, not a verdict. The behavioural lens gives hiring managers a shared vocabulary for strengths, and candidates tell us it feels fairer than a generic personality quiz.",
-    initials: "MF",
+      "TraitenceAI was really helpful for me. I understood where I am good and where I need to improve. Earlier I was not knowing much about my own personality. The reports made it very easy.",
+    initials: "HG",
     rating: 5,
-    tags: ["Hiring", "Team fit"],
+    tags: ["TraitenceAI", "Self-discovery"],
     base: "#6b4630",
     deep: "#2f1c12",
     glow: "#f3c79a",
     seed: 53,
   },
   {
-    name: "Priya Menon",
-    role: "Career Coach · Compass Studio",
+    name: "Anirban Bhattacharya",
+    role: "Student · Presidency University",
     quote:
-      "Clients arrive with a label and leave with a map. The way each lens is explained — intelligence, personality, behaviour — lets us find the one thread worth working on next.",
-    initials: "PM",
+      "I used the IQ assessment to understand my cognitive skills. The certificate is a nice way to showcase my abilities. I also posted it on LinkedIn. It is a good platform for students who want to explore themselves.",
+    initials: "AB",
     rating: 5,
-    tags: ["Coaching", "Career clarity"],
+    tags: ["Cognitive skills", "LinkedIn certificate"],
     base: "#2f4858",
     deep: "#152630",
     glow: "#a9d3e4",
     seed: 67,
   },
   {
-    name: "Daniel Okafor",
-    role: "People Analytics Lead · Brightpath",
+    name: "Nisarg Delvadiya",
+    role: "Student · Manipal University Jaipur (MUJ)",
     quote:
-      "The scoring is transparent and the interpretation stays grounded. It is rare to see a consumer assessment this honest about what it can and cannot tell you.",
-    initials: "DO",
+      "I liked how Traitence explains our strengths and weaknesses. It is not just giving some random scores. The reports actually help us think about our habits and how we can improve ourselves.",
+    initials: "ND",
     rating: 5,
-    tags: ["People analytics", "Ethics"],
+    tags: ["Personality report", "Personal growth"],
     base: "#4a3352",
     deep: "#241829",
     glow: "#e7bdeb",
@@ -77,52 +77,26 @@ const REVIEWS: Review[] = [
 
 const MORE_REVIEWS: Review[] = [
   {
-    name: "Sofia Lindqvist",
-    role: "Learning & Development Lead · Nordhavn",
+    name: "Khush",
+    role: "Student · AIIMS",
     quote:
-      "We mapped an entire leadership cohort with Traitence and the follow-up conversations were the best we have had. People finally had a shared, judgement-free language for how they work.",
-    initials: "SL",
+      "As a medical student, I always focus on academics, but Traitence made me think about other things also. The IQ assessment was interesting and the report helped me understand my thinking style. A different experience from normal online tests.",
+    initials: "KH",
     rating: 5,
-    tags: ["L&D", "Leadership"],
+    tags: ["IQ assessment", "Self-awareness"],
     base: "#3a4a2f",
     deep: "#1a2414",
     glow: "#d8e8b0",
     seed: 103,
   },
   {
-    name: "Ravi Kapoor",
-    role: "University Careers Advisor · Elmhurst",
+    name: "Aman Kumar Gupta",
+    role: "Student · Bengaluru City University",
     quote:
-      "Students often expect a test to tell them who they are. Traitence instead hands them a starting point they can question — which is exactly what I want a nineteen-year-old to do.",
-    initials: "RK",
+      "I was looking for something that can help me understand my skills better. Traitence was a good experience. I liked the detailed reports and the IQ certificate. It can be useful for students to showcase their cognitive assessment results professionally.",
+    initials: "AG",
     rating: 5,
-    tags: ["Students", "Career direction"],
-    base: "#3e354e",
-    deep: "#1f1828",
-    glow: "#cfc0ea",
-    seed: 127,
-  },
-  {
-    name: "Elena Duarte",
-    role: "HR Business Partner · Solstice",
-    quote:
-      "The reports gave our managers words for patterns they had felt but could not name. Performance conversations became more specific and, honestly, more humane.",
-    initials: "ED",
-    rating: 5,
-    tags: ["HR", "Performance"],
-    base: "#4c3a28",
-    deep: "#251c12",
-    glow: "#e9cfa8",
-    seed: 149,
-  },
-  {
-    name: "Thomas Berg",
-    role: "Founder & Executive Coach · Aperture",
-    quote:
-      "Most assessments flatter you. This one is willing to say what it does not know — and that restraint is why I trust the parts it does say.",
-    initials: "TB",
-    rating: 5,
-    tags: ["Executive coaching", "Trust"],
+    tags: ["Student development", "IQ certificate"],
     base: "#25414a",
     deep: "#102227",
     glow: "#a8d8de",
@@ -200,10 +174,12 @@ function ReviewsSection({
   reviews,
   footer,
   headingAs: Heading = "h2",
+  showAggregate = true,
 }: {
   reviews: Review[]
   footer?: ReactNode
   headingAs?: "h1" | "h2"
+  showAggregate?: boolean
 }) {
   const reduce = useReducedMotion()
 
@@ -229,18 +205,21 @@ function ReviewsSection({
               What professionals think about us?
             </Heading>
             <p className="mx-auto mt-4 max-w-xl text-pretty leading-relaxed text-muted-foreground">
-              Psychologists, career coaches and talent leaders on where Traitence helps — and where it stays
-              deliberately quiet.
+              Students and working professionals on how Traitence helped them understand their thinking, personality and
+              strengths — and share their results with confidence.
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-border/70 bg-card/70 px-5 py-4 shadow-sm backdrop-blur">
-            <span className="text-4xl font-semibold tracking-tight">4.9</span>
-            <div className="flex flex-col items-start gap-1">
-              <Stars value={5} />
-              <p className="text-xs text-muted-foreground">from 1,200+ professional reviews</p>
+          {/* Temporarily hidden on the reviews page.
+          {showAggregate && (
+            <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-border/70 bg-card/70 px-5 py-4 shadow-sm backdrop-blur">
+              <span className="text-4xl font-semibold tracking-tight">4.9</span>
+              <div className="flex flex-col items-start gap-1">
+                <Stars value={5} />
+                <p className="text-xs text-muted-foreground">from 1,200+ professional reviews</p>
+              </div>
             </div>
-          </div>
+          )} */}
         </div>
 
         <div id="reviews-list" className="mt-14 flex flex-col gap-16 md:mt-20 md:gap-24">
@@ -319,6 +298,7 @@ export function Testimonials() {
   return (
     <ReviewsSection
       reviews={REVIEWS}
+      showAggregate={false}
       footer={
         <div className="mt-16 flex flex-col items-center gap-3 md:mt-20">
           <Link
@@ -331,15 +311,68 @@ export function Testimonials() {
               className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             />
           </Link>
-          <p className="text-xs text-muted-foreground">
-            Hand-picked from psychologists, coaches and talent leaders.
-          </p>
+          <p className="text-xs text-muted-foreground">Shared by students and working professionals.</p>
         </div>
       }
     />
   )
 }
 
+function LoadMoreReviews() {
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle")
+  const timer = useRef<number | undefined>(undefined)
+  const reduce = useReducedMotion()
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  function load() {
+    if (state === "loading") return
+    setState("loading")
+    timer.current = window.setTimeout(() => setState("error"), 5000)
+  }
+
+  return (
+    <div className="mt-16 flex flex-col items-center gap-3 md:mt-20">
+      <button
+        type="button"
+        onClick={load}
+        disabled={state === "loading"}
+        className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-card px-6 py-3 text-sm font-medium shadow-sm transition-colors hover:border-primary/30 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-70"
+      >
+        {state === "loading" ? "Loading reviews…" : state === "error" ? "Try again" : "Load more reviews"}
+        {state === "error" && <AlertCircle aria-hidden="true" className="size-4 text-destructive" />}
+      </button>
+
+      {state === "loading" && (
+        <div className="w-64" role="status" aria-live="polite">
+          <div className="h-1 overflow-hidden rounded-full bg-secondary">
+            <motion.div
+              className="h-full w-1/3 rounded-full bg-primary"
+              initial={reduce ? false : { x: "-100%" }}
+              animate={reduce ? undefined : { x: "300%" }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
+            />
+          </div>
+          <p className="mt-2 text-center text-xs text-muted-foreground">Fetching more reviews…</p>
+        </div>
+      )}
+
+      {state === "error" && (
+        <p role="alert" className="flex items-center justify-center gap-2 text-sm text-destructive">
+          <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
+          Couldn’t load more reviews. Please try again.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function AllReviews() {
-  return <ReviewsSection reviews={[...REVIEWS, ...MORE_REVIEWS]} headingAs="h1" />
+  return (
+    <ReviewsSection
+      reviews={[...REVIEWS, ...MORE_REVIEWS]}
+      headingAs="h1"
+      footer={<LoadMoreReviews />}
+    />
+  )
 }
