@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { Assessment } from "@/lib/assessments"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
@@ -216,7 +216,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     }
   }
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
     if (!q || submitting) return
     const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
     const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
@@ -229,8 +229,11 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
       return
     }
     setIndex((i) => i + 1)
-  }
-  const goBack = () => { if (q) recordTime(q.number); setIndex((i) => Math.max(0, i - 1)) }
+  }, [q, submitting, answers, input, times, index, total, finish])
+  const goBack = useCallback(() => {
+    if (q) recordTime(q.number)
+    setIndex((i) => Math.max(0, i - 1))
+  }, [q])
 
   const currentAnswered = q
     ? q.options?.length
@@ -239,6 +242,34 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         ? input.length === recallSpec.len
         : input.trim().length > 0
     : false
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (loading || err || submitting || !q || phase !== "question") return
+      const target = e.target
+      if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "INPUT")) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+
+      if (q.options?.length && e.key.length === 1) {
+        const n = Number.parseInt(e.key, 10)
+        if (!Number.isNaN(n) && n >= 1 && n <= q.options.length) commit(q.options[n - 1])
+        const letter = e.key.toUpperCase().charCodeAt(0) - 65
+        if (letter >= 0 && letter < q.options.length) commit(q.options[letter])
+      }
+
+      if ((e.key === "Enter" || e.key === "ArrowRight") && currentAnswered) {
+        e.preventDefault()
+        goNext()
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault()
+        goBack()
+      }
+    }
+
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack])
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background">
@@ -351,7 +382,13 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         <button type="button" onClick={goBack} disabled={index === 0 || loading || !!err || submitting || phase === "memorize"} className="flex items-center gap-2 rounded-full px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:opacity-30">
           <ArrowLeft className="size-4" aria-hidden="true" /> Back
         </button>
-        <p className="hidden md:block text-xs text-muted-foreground">{submitting ? "Saving your responses..." : `${total} questions`}</p>
+        <p className="hidden md:block text-xs text-muted-foreground">
+          {submitting
+            ? "Saving your responses..."
+            : q?.options?.length
+              ? "Press 1-9 or A-F to answer · Enter/→ to continue · ← back"
+              : "Type your answer · Enter to continue · ← back"}
+        </p>
         {!loading && !err && phase !== "memorize" && (
           <button type="button" onClick={goNext} disabled={!currentAnswered || submitting} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
             {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}

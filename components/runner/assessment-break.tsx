@@ -282,7 +282,7 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
           </p>
         </section>
 
-        <section className="w-full min-w-0 rounded-3xl bg-card p-5 text-foreground shadow-[0_30px_100px_-40px_rgba(0,0,0,0.6)] sm:p-6 lg:p-8">
+        <section className="w-full min-w-0 rounded-3xl bg-card px-5 pb-5 pt-3 text-foreground shadow-[0_30px_100px_-40px_rgba(0,0,0,0.6)] sm:px-6 sm:pb-6 sm:pt-4 lg:px-8 lg:pb-8 lg:pt-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">

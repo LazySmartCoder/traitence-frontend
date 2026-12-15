@@ -3,7 +3,7 @@ import { defineAssessment } from "./types"
 export const intelligence = [
   defineAssessment({
     slug: "logical-reasoning",
-    title: "INTELLIGENCE & COGNITIVE ABILITY",
+    title: "Intelligence & Cognitive Ability",
     category: "intelligence",
     seed: 1,
     tagline: "Reason across patterns, rules and evidence.",
@@ -91,7 +91,7 @@ export const intelligence = [
   }),
   defineAssessment({
     slug: "numerical-reasoning",
-    title: "PSYCHOLOGICAL PROFILE",
+    title: "Psychological Profile",
     category: "intelligence",
     seed: 2,
     tagline: "How you think, cope and relate to your inner world.",
@@ -200,7 +200,7 @@ export const intelligence = [
   }),
   defineAssessment({
     slug: "verbal-insight",
-    title: "SOCIAL INTELLIGENCE",
+    title: "Social Intelligence",
     category: "intelligence",
     seed: 3,
     tagline: "How you read people, situations and social cues.",
@@ -273,7 +273,7 @@ export const intelligence = [
   }),
   defineAssessment({
     slug: "pattern-spatial",
-    title: "CREATIVE INTELLIGENCE",
+    title: "Creative Intelligence",
     category: "intelligence",
     seed: 4,
     tagline: "How you generate, stretch and refine ideas.",

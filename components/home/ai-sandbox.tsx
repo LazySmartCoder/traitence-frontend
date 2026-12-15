@@ -14,21 +14,21 @@ type Phase = "typing" | "thinking" | "answered"
 const DEMOS = [
   {
     label: "Relationship score",
-    prompt: "Tell me if I should date her based on my relationship score",
+    prompt: "Based on my relationship score, should I date someone right now?",
     answer:
-      "Your relationship score shows patterns in how you connect — not whether one specific person is right for you. Your results lean toward honesty, consistency and steady communication. Use that as a filter: does this relationship feel mutual, calm, and easy to be yourself in? The score can guide the conversation; the decision stays yours.",
+      "Your relationship score shows patterns in how you connect - not whether one specific person is right for you. Your results lean toward honesty, consistency, and steady communication. Use that as a filter: does this relationship feel mutual, calm, and easy to be yourself in? The score can guide the conversation; the decision stays yours.",
   },
   {
     label: "Career direction",
-    prompt: "Which career path is best for me according to my scores and assessment answers",
+    prompt: "Which career path suits me best based on my scores and assessment answers?",
     answer:
-      "Across your reports, your strongest signals are analytical thinking, openness and follow-through. Work that blends problem-solving with autonomy — product, research, data or strategy — tends to fit that pattern. Want me to turn this into three concrete paths with next steps?",
+      "Across your reports, your strongest signals are analytical thinking, openness, and follow-through. Work that blends problem-solving with autonomy - such as product, research, data, or strategy - tends to fit that pattern. Want me to turn this into three concrete paths with next steps?",
   },
   {
     label: "Leadership",
-    prompt: "How to improve overall to become a good leader?",
+    prompt: "How can I improve to become a better leader?",
     answer:
-      "Your results suggest you lead best through clarity and consistency. Try three habits: set direction in one sentence, give feedback while it's still small, and make space for quieter voices. Leadership is a practice — pick one habit and run it as a two-week experiment.",
+      "Your results suggest you lead best through clarity and consistency. Try three habits: set direction in one sentence, give feedback while it's still small, and make space for quieter voices. Leadership is a practice - pick one habit and run it as a two-week experiment.",
   },
 ] as const
 

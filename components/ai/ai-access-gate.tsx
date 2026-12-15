@@ -11,8 +11,9 @@ export function AiAccessGate({ children }: { children: ReactNode }) {
   const denied = !loading && (!user || !user.subscribed)
 
   useEffect(() => {
-    if (denied) router.replace("/subscripton")
-  }, [denied, router])
+    if (!denied) return
+    router.replace(user ? "/subscripton" : "/login")
+  }, [denied, router, user])
 
   if (loading || denied) {
     return (
@@ -25,7 +26,11 @@ export function AiAccessGate({ children }: { children: ReactNode }) {
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
         )}
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {denied ? "TraitenceAI needs an active Plus subscription. Opening plans..." : "Checking your access..."}
+          {denied
+            ? user
+              ? "TraitenceAI needs an active Plus subscription. Opening plans..."
+              : "Please log in to use TraitenceAI. Opening login..."
+            : "Checking your access..."}
         </p>
       </main>
     )

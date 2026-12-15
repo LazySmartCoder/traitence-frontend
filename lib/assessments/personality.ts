@@ -1,9 +1,9 @@
-import { defineAssessment } from "./types"
+﻿import { defineAssessment } from "./types"
 
 export const personality = [
   defineAssessment({
     slug: "big-five",
-    title: "CORE PERSONALITY",
+    title: "Core Personality",
     category: "personality",
     seed: 5,
     tagline: "The five broad traits that shape how you show up.",
@@ -101,7 +101,7 @@ export const personality = [
   }),
   defineAssessment({
     slug: "social-energy",
-    title: "LEADERSHIP POTENTIAL",
+    title: "Leadership Potential",
     category: "personality",
     seed: 6,
     tagline: "How you step up, guide and influence others.",
@@ -186,7 +186,7 @@ export const personality = [
   }),
   defineAssessment({
     slug: "values-compass",
-    title: "CAREER & LIFE ORIENTATION",
+    title: "Career & Life Orientation",
     category: "personality",
     seed: 7,
     tagline: "What draws you at work and in life.",
@@ -195,45 +195,45 @@ export const personality = [
     dimensions: [
       {
         key: "realistic-practical-and-technical-interests",
-        label: "Realistic — Practical and technical interests",
-        high: "You show a strong tendency toward realistic — practical and technical interests. This likely shapes how you approach related situations day to day.",
-        low: "You show a lower tendency toward realistic — practical and technical interests right now. This may mean you rely on other approaches in related situations.",
-        tip: "Notice one situation this week where realistic — practical and technical interests matters, and try one small deliberate change.",
+        label: "Realistic â€” Practical and technical interests",
+        high: "You show a strong tendency toward realistic â€” practical and technical interests. This likely shapes how you approach related situations day to day.",
+        low: "You show a lower tendency toward realistic â€” practical and technical interests right now. This may mean you rely on other approaches in related situations.",
+        tip: "Notice one situation this week where realistic â€” practical and technical interests matters, and try one small deliberate change.",
       },
       {
         key: "investigative-analytical-and-scientific-interest",
-        label: "Investigative — Analytical and scientific interests",
-        high: "You show a strong tendency toward investigative — analytical and scientific interests. This likely shapes how you approach related situations day to day.",
-        low: "You show a lower tendency toward investigative — analytical and scientific interests right now. This may mean you rely on other approaches in related situations.",
-        tip: "Notice one situation this week where investigative — analytical and scientific interests matters, and try one small deliberate change.",
+        label: "Investigative â€” Analytical and scientific interests",
+        high: "You show a strong tendency toward investigative â€” analytical and scientific interests. This likely shapes how you approach related situations day to day.",
+        low: "You show a lower tendency toward investigative â€” analytical and scientific interests right now. This may mean you rely on other approaches in related situations.",
+        tip: "Notice one situation this week where investigative â€” analytical and scientific interests matters, and try one small deliberate change.",
       },
       {
         key: "artistic-creative-and-expressive-interests",
-        label: "Artistic — Creative and expressive interests",
-        high: "You show a strong tendency toward artistic — creative and expressive interests. This likely shapes how you approach related situations day to day.",
-        low: "You show a lower tendency toward artistic — creative and expressive interests right now. This may mean you rely on other approaches in related situations.",
-        tip: "Notice one situation this week where artistic — creative and expressive interests matters, and try one small deliberate change.",
+        label: "Artistic â€” Creative and expressive interests",
+        high: "You show a strong tendency toward artistic â€” creative and expressive interests. This likely shapes how you approach related situations day to day.",
+        low: "You show a lower tendency toward artistic â€” creative and expressive interests right now. This may mean you rely on other approaches in related situations.",
+        tip: "Notice one situation this week where artistic â€” creative and expressive interests matters, and try one small deliberate change.",
       },
       {
         key: "social-helping-and-educational-interests",
-        label: "Social — Helping and educational interests",
-        high: "You show a strong tendency toward social — helping and educational interests. This likely shapes how you approach related situations day to day.",
-        low: "You show a lower tendency toward social — helping and educational interests right now. This may mean you rely on other approaches in related situations.",
-        tip: "Notice one situation this week where social — helping and educational interests matters, and try one small deliberate change.",
+        label: "Social â€” Helping and educational interests",
+        high: "You show a strong tendency toward social â€” helping and educational interests. This likely shapes how you approach related situations day to day.",
+        low: "You show a lower tendency toward social â€” helping and educational interests right now. This may mean you rely on other approaches in related situations.",
+        tip: "Notice one situation this week where social â€” helping and educational interests matters, and try one small deliberate change.",
       },
       {
         key: "enterprising-business-and-influence-interests",
-        label: "Enterprising — Business and influence interests",
-        high: "You show a strong tendency toward enterprising — business and influence interests. This likely shapes how you approach related situations day to day.",
-        low: "You show a lower tendency toward enterprising — business and influence interests right now. This may mean you rely on other approaches in related situations.",
-        tip: "Notice one situation this week where enterprising — business and influence interests matters, and try one small deliberate change.",
+        label: "Enterprising â€” Business and influence interests",
+        high: "You show a strong tendency toward enterprising â€” business and influence interests. This likely shapes how you approach related situations day to day.",
+        low: "You show a lower tendency toward enterprising â€” business and influence interests right now. This may mean you rely on other approaches in related situations.",
+        tip: "Notice one situation this week where enterprising â€” business and influence interests matters, and try one small deliberate change.",
       },
       {
         key: "conventional-structured-and-organizational-inter",
-        label: "Conventional — Structured and organizational interests",
-        high: "You show a strong tendency toward conventional — structured and organizational interests. This likely shapes how you approach related situations day to day.",
-        low: "You show a lower tendency toward conventional — structured and organizational interests right now. This may mean you rely on other approaches in related situations.",
-        tip: "Notice one situation this week where conventional — structured and organizational interests matters, and try one small deliberate change.",
+        label: "Conventional â€” Structured and organizational interests",
+        high: "You show a strong tendency toward conventional â€” structured and organizational interests. This likely shapes how you approach related situations day to day.",
+        low: "You show a lower tendency toward conventional â€” structured and organizational interests right now. This may mean you rely on other approaches in related situations.",
+        tip: "Notice one situation this week where conventional â€” structured and organizational interests matters, and try one small deliberate change.",
       },
       {
         key: "professional-autonomy-preferences",
@@ -295,7 +295,7 @@ export const personality = [
   }),
   defineAssessment({
     slug: "creative-style",
-    title: "ENTREPRENEURIAL MINDSET",
+    title: "Entrepreneurial Mindset",
     category: "personality",
     seed: 8,
     tagline: "How you spot opportunities and make things happen.",
@@ -379,3 +379,4 @@ export const personality = [
     ],
   }),
 ]
+

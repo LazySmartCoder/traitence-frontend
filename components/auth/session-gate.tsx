@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { ArrowRight, KeyRound, Loader2, Lock, Mail, RotateCw, ShieldCheck } from "lucide-react"
+import { ArrowRight, AtSign, KeyRound, Loader2, Mail, Phone, RotateCw, ShieldCheck, UserRound } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
 
 const RESEND_SECONDS = 30
+const USERNAME_RE = /^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/
 
 interface ChallengeResponse {
   challenge?: string
@@ -34,23 +35,35 @@ interface SessionGateProps {
   children?: ReactNode
   redirectTo?: string
   requireRegistered?: boolean
+  raiseForm?: boolean
+  allowSignup?: boolean
 }
 
-export function SessionGate({ children, redirectTo, requireRegistered = false }: SessionGateProps) {
+export function SessionGate({
+  children,
+  redirectTo,
+  requireRegistered = false,
+  raiseForm = false,
+  allowSignup = false,
+}: SessionGateProps) {
   const router = useRouter()
   const { user, loading: authLoading, refresh, logout } = useAuth()
-  const [step, setStep] = useState<"email" | "otp">("email")
+  const [step, setStep] = useState<"email" | "otp" | "name" | "username" | "phone">("email")
   const [email, setEmail] = useState("")
   const [challenge, setChallenge] = useState("")
   const [otp, setOtp] = useState("")
+  const [name, setName] = useState("")
+  const [username, setUsername] = useState("")
+  const [mobile, setMobile] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [resendIn, setResendIn] = useState(0)
   const [registered, setRegistered] = useState<boolean | null>(null)
+  const completingProfile = step === "name" || step === "username" || step === "phone"
 
   useEffect(() => {
-    if (user && redirectTo) router.replace(redirectTo)
-  }, [user, redirectTo, router])
+    if (user && redirectTo && !completingProfile) router.replace(redirectTo)
+  }, [user, redirectTo, router, completingProfile])
 
   useEffect(() => {
     if (resendIn <= 0) return
@@ -74,7 +87,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
       }
       const isRegistered = data.registered ?? null
       setRegistered(isRegistered)
-      if (requireRegistered && isRegistered === false) {
+      if (requireRegistered && !allowSignup && isRegistered === false) {
         setError("No account found for this email. Create one by taking an assessment.")
         return
       }
@@ -113,15 +126,76 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
         throw new Error(messageFrom(data, "That code did not work. Please try again."))
       }
       const isRegistered = data.registered ?? registered
-      if (requireRegistered && isRegistered === false) {
+      if (requireRegistered && !allowSignup && isRegistered === false) {
         await logout()
         setRegistered(false)
         setError("No account found for this email. Create one by taking an assessment.")
         return
       }
+      if (allowSignup && !isRegistered) {
+        setStep("name")
+        await refresh()
+        return
+      }
       await refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code did not work.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleName(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!name.trim()) {
+      setError("Enter your name.")
+      return
+    }
+    setError("")
+    setStep("username")
+  }
+
+  function handleUsername(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const value = username.trim().toLowerCase()
+    if (!USERNAME_RE.test(value)) {
+      setError("Use 3-30 lowercase letters, numbers, hyphens or underscores, starting and ending with a letter or number.")
+      return
+    }
+    setUsername(value)
+    setError("")
+    setStep("phone")
+  }
+
+  async function handlePhone(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const value = mobile.trim()
+    if (value.length < 7) {
+      setError("Enter a valid phone number.")
+      return
+    }
+    setBusy(true)
+    setError("")
+    try {
+      const res = await apiFetch("/profile/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, name: name.trim(), username: username.trim(), mobile: value }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        const detail = messageFrom(data, "Could not create your account.")
+        if (/username/i.test(detail)) {
+          setStep("username")
+          setError(detail)
+          return
+        }
+        throw new Error(detail)
+      }
+      setStep("email")
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create your account.")
     } finally {
       setBusy(false)
     }
@@ -136,7 +210,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
     )
   }
 
-  if (user) {
+  if (user && !completingProfile) {
     if (redirectTo) return null
     return <>{children}</>
   }
@@ -149,25 +223,36 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="rounded-3xl border border-border bg-card p-7 shadow-[0_24px_80px_-40px_rgba(36,75,55,0.45)] md:p-9"
+          className={`relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-b from-card to-card/95 px-7 py-5 shadow-[0_30px_90px_-42px_rgba(36,75,55,0.55)] md:px-9 md:py-7 ${
+            raiseForm ? "-translate-y-10" : ""
+          }`}
         >
-          <div className="flex flex-col items-center gap-4 text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
-              <Lock className="size-3.5" aria-hidden="true" />
-              Secure sign-in
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/40 via-primary to-accent" />
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10">
+              {step === "email" ? <UserRound className="size-5" aria-hidden="true" /> : <KeyRound className="size-5" aria-hidden="true" />}
             </span>
             <h1 className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
-              {step === "email" ? "Sign in to continue" : "Enter your code"}
+              {step === "email"
+                ? "Welcome back!!"
+                : step === "otp"
+                  ? "Verify your email"
+                  : step === "name"
+                    ? "Complete your profile"
+                    : step === "username"
+                      ? "Choose a username"
+                      : "Add your phone number"}
             </h1>
             <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
               {step === "email"
-                ? "We use your email to sign you in and save your results. No password needed."
-                : (
-                    <>
-                      We sent a 6-digit code to{" "}
-                      <span className="font-medium text-foreground">{email}</span>. It expires in 5 minutes.
-                    </>
-                  )}
+                ? "Enter your email to continue. If you already have an account, we’ll sign you in; otherwise, we’ll help you create one."
+                : step === "otp"
+                  ? <>We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>. It expires in 5 minutes.</>
+                  : step === "name"
+                    ? "Let’s start with the name you’d like to use on your profile."
+                    : step === "username"
+                      ? "Choose a username for your personal Traitence profile."
+                      : "Add a phone number to finish setting up your account."}
             </p>
           </div>
 
@@ -197,14 +282,14 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                  {busy ? "Sending…" : "Continue"}
+                  {busy ? "Sending…" : "Continue with email"}
                   {!busy && <ArrowRight className="size-4" aria-hidden="true" />}
                 </button>
               </form>
-            ) : (
+            ) : step === "otp" ? (
               <form onSubmit={handleOtp} className="mt-7 flex flex-col gap-3">
                 <label htmlFor="session-otp" className="text-sm font-medium">
                   Verification code
@@ -265,6 +350,72 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
                   Didn&apos;t get it? Check your spam folder first, then resend once the timer runs out.
                 </p>
               </form>
+            ) : step === "name" ? (
+              <form onSubmit={handleName} className="mt-7 flex flex-col gap-3">
+                <label htmlFor="session-name" className="text-sm font-medium">Your name</label>
+                <div className="relative">
+                  <UserRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <input
+                    id="session-name"
+                    type="text"
+                    required
+                    autoFocus
+                    autoComplete="name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Your full name"
+                    className="w-full rounded-full border border-border bg-background py-3 pl-11 pr-5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40"
+                  />
+                </div>
+                <button type="submit" className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5">
+                  Continue <ArrowRight className="size-4" aria-hidden="true" />
+                </button>
+              </form>
+            ) : step === "username" ? (
+              <form onSubmit={handleUsername} className="mt-7 flex flex-col gap-3">
+                <label htmlFor="session-username" className="text-sm font-medium">Choose a username</label>
+                <div className="relative">
+                  <AtSign className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <input
+                    id="session-username"
+                    type="text"
+                    required
+                    autoFocus
+                    autoComplete="username"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
+                    placeholder="your-name"
+                    className="w-full rounded-full border border-border bg-background py-3 pl-11 pr-5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40"
+                  />
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">3-30 lowercase letters, numbers, hyphens or underscores.</p>
+                <button type="submit" className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5">
+                  Continue <ArrowRight className="size-4" aria-hidden="true" />
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handlePhone} className="mt-7 flex flex-col gap-3">
+                <label htmlFor="session-phone" className="text-sm font-medium">Phone number</label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <input
+                    id="session-phone"
+                    type="tel"
+                    required
+                    autoFocus
+                    autoComplete="tel"
+                    value={mobile}
+                    onChange={(event) => setMobile(event.target.value)}
+                    placeholder="Your mobile number"
+                    className="w-full rounded-full border border-border bg-background py-3 pl-11 pr-5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40"
+                  />
+                </div>
+                <button type="submit" disabled={busy} className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60">
+                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                  {busy ? "Creating account…" : "Create account & continue"}
+                  {!busy && <ArrowRight className="size-4" aria-hidden="true" />}
+                </button>
+              </form>
             )}
           </motion.div>
 
@@ -274,7 +425,7 @@ export function SessionGate({ children, redirectTo, requireRegistered = false }:
             </p>
           )}
 
-          {requireRegistered && registered === false && (
+          {requireRegistered && !allowSignup && registered === false && (
             <Link
               href="/assessments"
               className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"

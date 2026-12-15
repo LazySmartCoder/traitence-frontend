@@ -43,9 +43,9 @@ type StreamEvent = {
 
 const SUGGESTIONS = [
   { icon: Fingerprint, label: "Explain my personality type" },
-  { icon: HeartHandshake, label: "Tell me if I should date her based on my relationship score" },
-  { icon: Briefcase, label: "Which career path is best for me according to my scores and assessment answers" },
-  { icon: Crown, label: "How to improve overall to become a good leader?" },
+  { icon: HeartHandshake, label: "Based on my relationship score, should I date someone right now?" },
+  { icon: Briefcase, label: "Which career path suits me best based on my scores and assessment answers?" },
+  { icon: Crown, label: "How can I improve to become a better leader?" },
 ]
 
 const LOADING_WORDS = [

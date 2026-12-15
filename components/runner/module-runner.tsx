@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "@/components/morph-blob"
 import { clearProgress, loadEmail, loadProgress, saveProgress, saveResult } from "@/lib/store"
@@ -141,7 +141,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     }
   }
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
     if (!q || submitting || phase !== "questions") return
     const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
     const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
@@ -159,8 +159,8 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     }
     if (index + 1 >= total) { void finish(nextAnswers, nextTimes); return }
     setDir(1); setIndex((i) => i + 1)
-  }
-  const goBack = () => { if (phase !== "questions") return; if (q) recordTime(q.number); setDir(-1); setIndex((i) => Math.max(0, i - 1)) }
+  }, [q, submitting, phase, answers, input, times, slug, index, total, breakDone, user, finish])
+  const goBack = useCallback(() => { if (phase !== "questions") return; if (q) recordTime(q.number); setDir(-1); setIndex((i) => Math.max(0, i - 1)) }, [phase, q])
   const resumeAfterBreak = () => {
     setBreakDone(true)
     setPhase("questions")
@@ -176,6 +176,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
       if (loading || err || submitting || !q || phase !== "questions") return
       const target = e.target as HTMLElement
       if (target.tagName === "TEXTAREA" || target.tagName === "INPUT") return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       if (q.options?.length) {
         const n = Number.parseInt(e.key, 10)
         if (!Number.isNaN(n) && n >= 1 && n <= q.options.length) commit(q.options[n - 1])
@@ -187,7 +188,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  })
+  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack])
 
   const words = (q?.question || "").split(" ")
 
@@ -280,7 +281,13 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         <button type="button" onClick={goBack} disabled={index === 0 || loading || !!err || submitting} className="flex items-center gap-2 rounded-full px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
           <ArrowLeft className="size-4" aria-hidden="true" /> Back
         </button>
-        <p className="hidden text-xs text-muted-foreground md:block">{submitting ? "Saving your responses..." : "Select an option to continue"}</p>
+        <p className="hidden text-xs text-muted-foreground md:block">
+          {submitting
+            ? "Saving your responses..."
+            : q?.options?.length
+              ? "Press 1\u20139 or A\u2013F to answer \u00B7 Enter to continue"
+              : "Type your answer \u00B7 Enter to continue"}
+        </p>
         {!loading && !err && (
           <motion.button type="button" onClick={goNext} disabled={!currentAnswered || submitting} whileTap={{ scale: 0.96 }}
             className={cn("flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all disabled:opacity-30", index + 1 === total && currentAnswered ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>

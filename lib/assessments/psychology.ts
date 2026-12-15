@@ -1,9 +1,9 @@
-import { defineAssessment } from "./types"
+﻿import { defineAssessment } from "./types"
 
 export const psychology = [
   defineAssessment({
     slug: "emotional-intelligence",
-    title: "EMOTIONAL INTELLIGENCE",
+    title: "Emotional Intelligence",
     category: "psychology",
     seed: 9,
     tagline: "How well you notice, understand and work with emotions.",
@@ -88,7 +88,7 @@ export const psychology = [
   }),
   defineAssessment({
     slug: "attachment-style",
-    title: "RELATIONSHIP INTELLIGENCE",
+    title: "Relationship Intelligence",
     category: "psychology",
     seed: 10,
     tagline: "How you connect, trust and communicate in relationships.",
@@ -173,7 +173,7 @@ export const psychology = [
   }),
   defineAssessment({
     slug: "stress-response",
-    title: "STRESS MANAGEMENT",
+    title: "Stress Management",
     category: "psychology",
     seed: 11,
     tagline: "How you handle pressure and recover from it.",
@@ -246,7 +246,7 @@ export const psychology = [
   }),
   defineAssessment({
     slug: "self-worth",
-    title: "CONFIDENCE & SELF-ESTEEM",
+    title: "Confidence & Self-Esteem",
     category: "psychology",
     seed: 12,
     tagline: "How you see yourself and show up with confidence.",
@@ -318,3 +318,4 @@ export const psychology = [
     ],
   }),
 ]
+

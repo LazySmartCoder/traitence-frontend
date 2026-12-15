@@ -1,9 +1,9 @@
-import { defineAssessment } from "./types"
+﻿import { defineAssessment } from "./types"
 
 export const behaviour = [
   defineAssessment({
     slug: "decision-making",
-    title: "DECISION-MAKING",
+    title: "Decision-Making",
     category: "behaviour",
     seed: 13,
     tagline: "How you weigh options and choose a path.",
@@ -68,15 +68,15 @@ export const behaviour = [
       { type: 'likert', dim: "decisiveness", text: "I can commit to an option after evaluating its alternatives.", options: ["Strongly disagree", "Disagree", "Neither agree nor disagree", "Agree", "Strongly agree"] },
       { type: 'likert', dim: "decisiveness", text: "I distinguish reversible decisions from irreversible ones.", options: ["Strongly disagree", "Disagree", "Neither agree nor disagree", "Agree", "Strongly agree"] },
       { type: 'mcq', dim: "practical-reasoning", text: "A disease affects 1% of people. A test detects 90% of affected people and falsely flags 10% of unaffected people. Approximately what proportion of positive results are true positives?", options: ["8%", "50%", "90%", "99%"], answer: 0 },
-      { type: 'mcq', dim: "practical-reasoning", text: "You invested ₹10,000 in a project. Continuing will cost ₹5,000 and generate only ₹2,000, with no other benefits. What minimizes future loss?", options: ["Continue", "Stop", "Invest another ₹10,000", "Ignore the costs"], answer: 1 },
-      { type: 'mcq', dim: "practical-reasoning", text: "A business reports a 100% revenue increase, from ₹100 to ₹200. Does this alone establish strong business performance?", options: ["Yes", "No"], answer: 1 },
+      { type: 'mcq', dim: "practical-reasoning", text: "You invested â‚¹10,000 in a project. Continuing will cost â‚¹5,000 and generate only â‚¹2,000, with no other benefits. What minimizes future loss?", options: ["Continue", "Stop", "Invest another â‚¹10,000", "Ignore the costs"], answer: 1 },
+      { type: 'mcq', dim: "practical-reasoning", text: "A business reports a 100% revenue increase, from â‚¹100 to â‚¹200. Does this alone establish strong business performance?", options: ["Yes", "No"], answer: 1 },
       { type: 'mcq', dim: "practical-reasoning", text: "A friend recommends a product because it worked for them once. What additional evidence is most informative?", options: ["Their confidence", "Independent comparative results", "Product popularity", "Packaging"], answer: 1 },
       { type: 'mcq', dim: "practical-reasoning", text: "Two projects offer equal expected benefits. One has no significant downside; the other could cause a substantial loss. All else is equal. Which is preferable?", options: ["First", "Second", "Both are equivalent"], answer: 0 },
     ],
   }),
   defineAssessment({
     slug: "communication-style",
-    title: "BEHAVIOURAL ASSESSMENT",
+    title: "Behavioural Assessment",
     category: "behaviour",
     seed: 14,
     tagline: "How your actions and habits show up day to day.",
@@ -161,7 +161,7 @@ export const behaviour = [
   }),
   defineAssessment({
     slug: "habits-discipline",
-    title: "DISCIPLINE & SELF-CONTROL",
+    title: "Discipline & Self-Control",
     category: "behaviour",
     seed: 15,
     tagline: "How you follow through and manage impulses.",
@@ -234,7 +234,7 @@ export const behaviour = [
   }),
   defineAssessment({
     slug: "conflict-style",
-    title: "DARK PERSONALITY",
+    title: "Dark Personality",
     category: "behaviour",
     seed: 16,
     tagline: "Patterns that can strain trust and relationships.",
@@ -297,3 +297,4 @@ export const behaviour = [
     ],
   }),
 ]
+

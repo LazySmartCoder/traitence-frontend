@@ -6,9 +6,9 @@ import { LikertScale } from "../runner/likert-scale"
 import { MorphBlob } from "../morph-blob"
 
 const STEPS = [
-  { title: "One question at a time", body: "Puzzles, scales, scenarios and reflections — each on its own calm screen, with keyboard shortcuts." },
+  { title: "One question at a time", body: "Puzzles, scales, scenarios and reflections - each on its own calm screen." },
   { title: "Autosaved as you go", body: "Close the tab mid-way. Your answers stay on this device so you can pick up exactly where you left off." },
-  { title: "A report that explains", body: "Radar maps, dimension scores, plain-language interpretation and one experiment to try for each trait." },
+  { title: "Fresh every attempt", body: "Questions keep changing with every new attempt, so each conversation feels new." },
 ]
 
 const READS = [

@@ -1,9 +1,9 @@
-import { defineAssessment } from "./types"
+﻿import { defineAssessment } from "./types"
 
 export const mentalStrength = [
   defineAssessment({
     slug: "resilience",
-    title: "MENTAL RESILIENCE",
+    title: "Mental Resilience",
     category: "mental-strength",
     seed: 17,
     tagline: "How you recover, adapt and keep going.",
@@ -76,7 +76,7 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "growth-mindset",
-    title: "CHARACTER ASSESSMENT",
+    title: "Character Assessment",
     category: "mental-strength",
     seed: 18,
     tagline: "The values and principles that guide your actions.",
@@ -161,7 +161,7 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "focus-attention",
-    title: "FOCUS & ATTENTION",
+    title: "Focus & Attention",
     category: "mental-strength",
     seed: 19,
     tagline: "How you hold attention and manage distractions.",
@@ -234,7 +234,7 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "grit",
-    title: "AMBITION & MOTIVATION",
+    title: "Ambition & Motivation",
     category: "mental-strength",
     seed: 20,
     tagline: "What drives you and keeps you moving toward goals.",
@@ -306,3 +306,4 @@ export const mentalStrength = [
     ],
   }),
 ]
+
