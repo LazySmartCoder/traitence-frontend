@@ -34,6 +34,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
   const [data, setData] = useState<BankResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [times, setTimes] = useState<Record<number, number>>({})
@@ -49,11 +50,22 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     let mounted = true
     ;(async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
-        const json = await res.json()
-        if (!res.ok) throw new Error(json?.detail || `Failed to load (${res.status})`)
-        if (!mounted) return
+        let json: BankResponse | null = null
+        const variantRaw = typeof window !== "undefined" ? window.localStorage.getItem(`traitence:bank-variant:${code}`) : null
+        if (variantRaw) {
+          try { json = JSON.parse(variantRaw) as BankResponse } catch { json = null }
+        }
+        if (!json) {
+          const res = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
+          const fetched = await res.json()
+          if (!res.ok) throw new Error((fetched as any)?.detail || `Failed to load (${res.status})`)
+          json = fetched as BankResponse
+        }
+        if (!mounted || !json) return
         setData(json)
+        if ((json as any)?.fallback_to_base && (json as any)?.variant_error) {
+          setNotice(`AI could not regenerate questions after 2 tries. Using base questions. ${String((json as any).variant_error)}`)
+        }
         const savedRaw = typeof window !== "undefined" ? window.localStorage.getItem(storageKey) : null
         const saved = savedRaw ? JSON.parse(savedRaw) : null
         const savedTime = typeof window !== "undefined" ? window.localStorage.getItem(timeKey) : null
@@ -95,9 +107,10 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     setSubmitting(true); setSubmitErr(null)
     try {
       const email = loadEmail() || ""
+      const question_payload = (data?.questions || []).map((qq) => ({ number: qq.number, question: qq.question }))
       const res = await apiFetch(`/assessments/submit/${code}/`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, module_id: code, module_name: name, answers: finalAnswers, response_times: finalTimes }),
+        body: JSON.stringify({ email, module_id: code, module_name: name, answers: finalAnswers, response_times: finalTimes, questions: question_payload }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json?.detail || `Could not save results (${res.status})`)
@@ -114,6 +127,8 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         report: json.report ?? null,
         reportId: json.report_id ?? null,
         scoreId: json.score_id ?? null,
+        questions: data?.questions ?? [],
+        answers: finalAnswers,
       }
       saveResult(slug, resultPayload as any)
       window.localStorage.setItem(`traitence:module-result:${code}`, JSON.stringify(json))
@@ -254,6 +269,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
                     className="block w-full bg-transparent px-5 pb-5 pt-3 text-xl md:text-2xl font-medium tracking-wide outline-none placeholder:text-muted-foreground/50" />
                 </div>
               )}
+              {notice && <p className="text-sm text-amber-700">{notice}</p>}
               {submitErr && <p className="text-sm text-red-600">{submitErr}</p>}
             </motion.section>
           ) : null}
@@ -327,16 +343,16 @@ function ReportComposer({ code }: { code: string }) {
           </motion.p>
         </AnimatePresence>
         <p className="text-sm leading-relaxed text-background/60">
-          Your personalised {code} report is being generated with TraitenceAI. This can take a minute — please keep this page open.
+          Your personalised {code} report is being generated with TraitenceAI. This can take a minute. You can leave this page anytime - we&apos;ll email your report when it&apos;s ready.
         </p>
-        <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
-          {steps.map((_, i) => (
-            <span
-              key={i}
-              className={cn("h-1.5 rounded-full transition-all", i <= step ? "w-8 bg-accent" : "w-3 bg-background/25")}
-            />
-          ))}
-        </div>
+        <Link
+          href="/ai"
+          className="mt-2 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:scale-[1.02] hover:bg-accent/90"
+        >
+          Try TraitenceAI
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+       
       </div>
     </motion.div>
   )

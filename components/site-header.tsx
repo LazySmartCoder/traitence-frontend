@@ -268,7 +268,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-10 text-sm text-muted-foreground">
-        <nav aria-label="Site links" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <nav aria-label="Site links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           <Link href="/ai" className="font-medium text-foreground underline-offset-4 hover:underline">
             TraitenceAI
           </Link>

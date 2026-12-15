@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
-import { AlertCircle, ArrowUpRight, BadgeCheck, Quote, Sparkles, Star } from "lucide-react"
+import { AlertCircle, ArrowUpRight, BadgeCheck, Quote, Star } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 
@@ -197,16 +197,12 @@ function ReviewsSection({
       <div className="mx-auto max-w-6xl px-5">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-8 text-center">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground backdrop-blur">
-              <Sparkles aria-hidden="true" className="size-3.5 text-primary" />
-              In their words
-            </span>
-            <Heading id="reviews-title" className="mt-4 text-balance text-4xl font-semibold tracking-tight md:text-5xl">
+            <Heading id="reviews-title" className="text-balance text-4xl font-semibold tracking-tight md:text-5xl">
               What professionals think about us?
             </Heading>
             <p className="mx-auto mt-4 max-w-xl text-pretty leading-relaxed text-muted-foreground">
               Students and working professionals on how Traitence helped them understand their thinking, personality and
-              strengths — and share their results with confidence.
+              strengths - and share their results with confidence.
             </p>
           </div>
 

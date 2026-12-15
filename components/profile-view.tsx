@@ -3,7 +3,7 @@
 import { motion } from "motion/react"
 import { ArrowRight, Crown, Mail, Pencil, Phone } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { assessments, categories, categoryLabel } from "@/lib/assessments"
 import { useAuth } from "@/lib/auth"
 import { MODULE_BY_CODE, moduleCodeForSlug } from "@/lib/module-codes"
@@ -33,25 +33,101 @@ export type ProfileData = {
       tagline?: string | null
       theme?: string | null
       image_url?: string | null
+      image_query?: string | null
+    } | null
+    historical_figure?: {
+      id?: string | null
+      name?: string | null
+      role?: string | null
+      image_url?: string | null
     } | null
   }[]
 }
 
-function ArchetypeImage({
+async function resolveWikiImage(name?: string | null, fallbackName?: string | null): Promise<string | null> {
+  const names = [name, fallbackName].map((value) => (value || "").trim()).filter(Boolean)
+  const titles: string[] = []
+  for (const key of names) {
+    if (!titles.includes(key)) titles.push(key)
+    if (key.toLowerCase().startsWith("the ")) {
+      const short = key.slice(4)
+      if (short && !titles.includes(short)) titles.push(short)
+    }
+  }
+  for (const title of titles) {
+    try {
+      const url =
+        "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
+        "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
+        `&titles=${encodeURIComponent(title)}`
+      const res = await fetch(url)
+      if (!res.ok) continue
+      const json = await res.json()
+      const src = json?.query?.pages?.[0]?.thumbnail?.source
+      if (typeof src === "string" && src) return src
+    } catch {
+      // try next candidate title
+    }
+  }
+  return null
+}
+
+function ProfileCardImage({
   src,
+  fallbackSrc,
+  fallbackNames,
   alt,
   seed,
   className,
 }: {
   src?: string | null
+  fallbackSrc?: string | null
+  fallbackNames: (string | null | undefined)[]
   alt: string
   seed: number
   className?: string
 }) {
-  const [broken, setBroken] = useState(false)
-  if (!src || broken) return <MorphBlob seed={seed} className={className ?? "size-full"} />
+  const directCandidates = [...new Set([src, fallbackSrc].filter((value): value is string => Boolean(value)))]
+  const [candidateIndex, setCandidateIndex] = useState(0)
+  const [wikiCandidates, setWikiCandidates] = useState<string[]>([])
+  const [needsWikiFallback, setNeedsWikiFallback] = useState(directCandidates.length === 0)
+  const directCandidateKey = directCandidates.join("\u0000")
+  const fallbackNameKey = fallbackNames.map((value) => value?.trim() ?? "").join("\u0000")
+
+  useEffect(() => {
+    if (!needsWikiFallback) return
+    let active = true
+    void (async () => {
+      const candidates: string[] = []
+      const currentDirectCandidates = directCandidateKey.split("\u0000").filter(Boolean)
+      for (const fallbackName of [...new Set(fallbackNameKey.split("\u0000").filter(Boolean))]) {
+        const imageUrl = await resolveWikiImage(fallbackName, fallbackName)
+        if (imageUrl && !currentDirectCandidates.includes(imageUrl) && !candidates.includes(imageUrl)) {
+          candidates.push(imageUrl)
+        }
+      }
+      if (active) setWikiCandidates(candidates)
+    })()
+    return () => {
+      active = false
+    }
+  }, [directCandidateKey, fallbackNameKey, needsWikiFallback])
+
+  const imageSrc = directCandidates[candidateIndex] ?? wikiCandidates[candidateIndex - directCandidates.length]
+  if (!imageSrc) return <MorphBlob seed={seed} className={className ?? "size-full"} />
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} className={className} onError={() => setBroken(true)} />
+  return (
+    <img
+      src={imageSrc}
+      alt={alt}
+      className={className}
+      onError={() => {
+        const nextIndex = candidateIndex + 1
+        setCandidateIndex(nextIndex)
+        if (nextIndex >= directCandidates.length) setNeedsWikiFallback(true)
+      }}
+    />
+  )
 }
 
 export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData; mode?: "self" | "public" } = {}) {
@@ -230,12 +306,13 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
             )}
           </div>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {user.completed.map((item, i) => {
               const module = MODULE_BY_CODE[item.module_id.toUpperCase()]
               const slug = module?.slug ?? item.module_id
               const assessment = module ? assessments.find((a) => a.slug === module.slug) : undefined
               const archetype = item.archetype
+              const historical = item.historical_figure
               const completedAt = item.completed_at ? new Date(item.completed_at) : null
               const completedDate =
                 completedAt && !Number.isNaN(completedAt.getTime())
@@ -260,9 +337,22 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
                     className="group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-muted/60"
                   >
                     <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[21/9]">
-                      <ArchetypeImage
-                        src={archetype?.image_url}
-                        alt={archetype?.name ? `${archetype.name} archetype` : "Archetype"}
+                      <ProfileCardImage
+                        key={`${item.module_id}-${item.report_id}-${historical?.name ?? ""}-${historical?.image_url ?? ""}-${archetype?.name ?? ""}-${archetype?.image_url ?? ""}`}
+                        src={
+                          historical?.image_url &&
+                          (historical.image_url.startsWith("http") || historical.image_url.startsWith("/"))
+                            ? historical.image_url
+                            : null
+                        }
+                        fallbackSrc={
+                          archetype?.image_url &&
+                          (archetype.image_url.startsWith("http") || archetype.image_url.startsWith("/"))
+                            ? archetype.image_url
+                            : null
+                        }
+                        fallbackNames={[historical?.name, archetype?.image_query, archetype?.name]}
+                        alt={historical?.name ? `${historical.name} historical figure` : "Historical figure"}
                         seed={(assessment?.seed ?? 11) + i}
                         className="size-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
@@ -270,14 +360,14 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"
                       />
-                      {archetype?.name && (
+                      {historical?.name && (
                         <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 sm:p-4">
                           <span className="line-clamp-1 text-sm font-semibold text-white drop-shadow sm:text-base">
-                            {archetype.name}
+                            {historical.name}
                           </span>
-                          {archetype.theme && (
+                          {historical.role && (
                             <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/90 backdrop-blur">
-                              {archetype.theme}
+                              {historical.role}
                             </span>
                           )}
                         </span>

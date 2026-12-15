@@ -20,7 +20,7 @@ function relayCookies(upstream: Response, response: NextResponse) {
   for (const cookie of cookies) response.headers.append("set-cookie", cookie)
 }
 
-export async function proxyRequest(request: Request, path: string) {
+export async function proxyRequest(request: Request, path: string, timeoutMs = 300_000) {
   const method = request.method.toUpperCase()
   const body = method === "GET" || method === "HEAD" ? undefined : await request.text()
 
@@ -31,6 +31,7 @@ export async function proxyRequest(request: Request, path: string) {
       body,
       cache: "no-store",
       redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
     })
 
     const contentType = upstream.headers.get("content-type") || "application/json"
@@ -58,8 +59,12 @@ export async function proxyRequest(request: Request, path: string) {
     })
     relayCookies(upstream, response)
     return response
-  } catch {
-    return NextResponse.json({ detail: "Could not reach the server." }, { status: 502 })
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")
+    return NextResponse.json(
+      { detail: timedOut ? "The assessment server took too long to respond." : "Could not reach the server." },
+      { status: timedOut ? 504 : 502 },
+    )
   }
 }
 

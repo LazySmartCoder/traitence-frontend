@@ -18,6 +18,7 @@ type IQQuestion = {
   question: string
   type: string
   options: string[]
+  answer?: string | number | null
   domain: string
   difficulty: string
   estimated_seconds: number
@@ -26,9 +27,36 @@ type IQQuestion = {
 }
 type IQResponse = { module: string; title: string; duration_minutes: number | null; total_questions: number; questions: IQQuestion[] }
 
+type RecallSpec = { len?: number; kind: "digits" | "letters" | "alnum" }
+
 const KEY = (slug: string) => `traitence:iq-bank:${slug}`
 const TIME_KEY = (slug: string) => `traitence:iq-times:${slug}`
 const STIM_SECONDS = 10
+
+function getRecallSpec(q: IQQuestion | undefined, questions: IQQuestion[]): RecallSpec | null {
+  if (!q || (q.options && q.options.length > 0)) return null
+  const ref = q.question.match(/shown before Question\s+(\d+)/i)
+  const stim = ref ? questions.find((x) => x.number === Number(ref[1])) : undefined
+  const sample = stim?.memorize_before?.text?.trim() || ""
+  const kind: RecallSpec["kind"] = !sample
+    ? "alnum"
+    : /^\d+$/.test(sample)
+      ? "digits"
+      : /^[A-Za-z]+$/.test(sample)
+        ? "letters"
+        : "alnum"
+  const len = sample.length || undefined
+  return { len, kind }
+}
+
+function normalizeRecallInput(value: string, spec: RecallSpec | null) {
+  let v = value.toUpperCase()
+  if (spec?.kind === "digits") v = v.replace(/[^0-9]/g, "")
+  else if (spec?.kind === "letters") v = v.replace(/[^A-Z]/g, "")
+  else v = v.replace(/[^A-Z0-9]/g, "")
+  if (spec?.len) v = v.slice(0, spec.len)
+  return v
+}
 
 export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assessment }) {
   const { slug } = assessment
@@ -37,6 +65,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
   const [data, setData] = useState<IQResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [times, setTimes] = useState<Record<number, number>>({})
@@ -51,11 +80,22 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     let mounted = true
     ;(async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/IQ`, { cache: "no-store" })
-        const json = await res.json()
-        if (!res.ok) throw new Error(json?.detail || `Failed to load (${res.status})`)
-        if (!mounted) return
+        let json: IQResponse | null = null
+        const variantRaw = typeof window !== "undefined" ? window.localStorage.getItem(`traitence:iq-variant:${slug}`) : null
+        if (variantRaw) {
+          try { json = JSON.parse(variantRaw) as IQResponse } catch { json = null }
+        }
+        if (!json) {
+          const res = await fetch(`${API_BASE_URL}/api/IQ`, { cache: "no-store" })
+          const fetched = await res.json()
+          if (!res.ok) throw new Error((fetched as any)?.detail || `Failed to load (${res.status})`)
+          json = fetched as IQResponse
+        }
+        if (!mounted || !json) return
         setData(json)
+        if ((json as any)?.fallback_to_base && (json as any)?.variant_error) {
+          setNotice(`AI could not regenerate questions after 2 tries. Using base questions. ${String((json as any).variant_error)}`)
+        }
         const savedRaw = typeof window !== "undefined" ? window.localStorage.getItem(KEY(slug)) : null
         const saved = savedRaw ? JSON.parse(savedRaw) : null
         const timeRaw = typeof window !== "undefined" ? window.localStorage.getItem(TIME_KEY(slug)) : null
@@ -76,6 +116,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
 
   const q = data?.questions[index]
   const total = data?.questions.length ?? 0
+  const recallSpec = useMemo(() => getRecallSpec(q, data?.questions ?? []), [q, data])
 
   // persist
   useEffect(() => {
@@ -99,7 +140,11 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     return () => clearInterval(t)
   }, [phase, stimLeft])
 
-  useEffect(() => { setInput(answers[q?.number ?? -1] ?? ""); enteredAt.current = Date.now() }, [q?.number])
+  useEffect(() => {
+    const raw = answers[q?.number ?? -1] ?? ""
+    setInput(normalizeRecallInput(raw, getRecallSpec(q, data?.questions ?? [])))
+    enteredAt.current = Date.now()
+  }, [q?.number, data])
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers])
 
@@ -118,6 +163,13 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     setSubmitErr(null)
     try {
       const email = loadEmail() || ""
+      const question_payload = (data?.questions || []).map((qq) => ({
+        number: qq.number,
+        question: qq.question,
+        options: qq.options,
+        answer: qq.answer,
+        memorize_before: qq.memorize_before,
+      }))
       const res = await apiFetch("/assessments/iq/submit/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -127,7 +179,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
           module_name: data?.title || "Intelligence & Cognitive Ability",
           answers: finalAnswers,
           response_times: finalTimes,
-          memory_responses: {},
+          questions: question_payload,
         }),
       })
       const json = await res.json().catch(() => ({}))
@@ -146,6 +198,10 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         })),
         reflections: [],
         iq: json.result,
+        report: json.report ?? null,
+        reportId: json.report_id ?? null,
+        archetype: json.report?.archetype ?? null,
+        historical_figure: json.report?.historical_figure ?? null,
         scoreId: json.score_id ?? null,
       }
       saveResult(slug, resultPayload as any)
@@ -176,7 +232,13 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
   }
   const goBack = () => { if (q) recordTime(q.number); setIndex((i) => Math.max(0, i - 1)) }
 
-  const currentAnswered = q ? (q.options?.length ? !!answers[q.number] : input.trim().length > 0 || !!answers[q.number]) : false
+  const currentAnswered = q
+    ? q.options?.length
+      ? !!answers[q.number]
+      : recallSpec?.len
+        ? input.length === recallSpec.len
+        : input.trim().length > 0
+    : false
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background">
@@ -259,11 +321,25 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
                 </div>
               ) : (
                 <div className="rounded-3xl border border-border bg-card">
-                  <label className="block px-5 pt-4 text-xs font-medium text-muted-foreground">Type your answer</label>
-                  <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && input.trim()) goNext() }} autoFocus
-                    placeholder="Your answer" className="block w-full bg-transparent px-5 pb-5 pt-3 text-xl font-medium outline-none placeholder:text-muted-foreground/50" />
+                  <label className="block px-5 pt-4 text-xs font-medium text-muted-foreground">
+                    {recallSpec ? `Type your answer (${recallSpec.len ?? ""} ${recallSpec.kind === "digits" ? "digits" : recallSpec.kind === "letters" ? "letters" : "characters"})` : "Type your answer"}
+                  </label>
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(normalizeRecallInput(e.target.value, recallSpec))}
+                    onKeyDown={(e) => { if (e.key === "Enter" && currentAnswered) goNext() }}
+                    autoFocus
+                    maxLength={recallSpec?.len}
+                    inputMode={recallSpec?.kind === "digits" ? "numeric" : "text"}
+                    autoCapitalize={recallSpec ? "characters" : undefined}
+                    autoCorrect={recallSpec ? "off" : undefined}
+                    spellCheck={recallSpec ? false : undefined}
+                    placeholder={recallSpec?.len ? `${recallSpec.len} characters` : "Your answer"}
+                    className="block w-full bg-transparent px-5 pb-5 pt-3 text-xl font-medium uppercase tracking-[0.2em] outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground/50"
+                  />
                 </div>
               )}
+              {notice && <p className="text-sm text-amber-700">{notice}</p>}
               {submitErr && <p className="text-sm text-red-600">{submitErr}</p>}
             </motion.section>
             )
@@ -275,13 +351,77 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         <button type="button" onClick={goBack} disabled={index === 0 || loading || !!err || submitting || phase === "memorize"} className="flex items-center gap-2 rounded-full px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:opacity-30">
           <ArrowLeft className="size-4" aria-hidden="true" /> Back
         </button>
-        <p className="hidden md:block text-xs text-muted-foreground">{submitting ? "Calculating your results..." : `${total} questions`}</p>
+        <p className="hidden md:block text-xs text-muted-foreground">{submitting ? "Saving your responses..." : `${total} questions`}</p>
         {!loading && !err && phase !== "memorize" && (
           <button type="button" onClick={goNext} disabled={!currentAnswered || submitting} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
-            {submitting ? "Saving..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
+            {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
           </button>
         )}
       </footer>
+
+      <AnimatePresence>{submitting && <ReportComposer code="IQ" />}</AnimatePresence>
     </div>
+  )
+}
+
+function ReportComposer({ code }: { code: string }) {
+  const steps = [
+    "Scoring your answers",
+    "Analysing response pacing",
+    "Building your cognitive profile",
+    "Saving your report",
+  ]
+  const [step, setStep] = useState(0)
+  const seed = useMemo(() => code.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 97, [code])
+
+  useEffect(() => {
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), 2600)
+    return () => clearInterval(t)
+  }, [steps.length])
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-10 bg-foreground px-6 text-background"
+      role="status"
+      aria-live="polite"
+    >
+      <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-30" />
+      <motion.div
+        initial={{ scale: 0.4, rotate: -20 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 80, damping: 12 }}
+        className="relative size-44 md:size-52"
+      >
+        <MorphBlob seed={seed} duration={2.4} className="absolute inset-0 size-full" />
+        <MorphBlob seed={seed + 7} duration={3} fill="none" stroke="var(--accent)" className="absolute -inset-6 size-[calc(100%+3rem)]" />
+      </motion.div>
+      <div className="relative flex max-w-md flex-col items-center gap-3 text-center">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={step}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="text-lg font-medium md:text-xl"
+          >
+            {steps[step]}.
+          </motion.p>
+        </AnimatePresence>
+        <p className="text-sm leading-relaxed text-background/60">
+          Your personalised {code} report is being generated with TraitenceAI. This can take a moment. You can leave this page anytime - we&apos;ll email your report when it&apos;s ready.
+        </p>
+        <Link
+          href="/ai"
+          className="mt-2 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:scale-[1.02] hover:bg-accent/90"
+        >
+          Try TraitenceAI
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+       
+      </div>
+    </motion.div>
   )
 }

@@ -7,7 +7,7 @@ async function handler(request: Request) {
   const requested = request.headers.get("x-backend-path")
   const path = requested || (url.pathname.startsWith(PREFIX) ? url.pathname.slice(PREFIX.length) : url.pathname)
   const target = `/api${path.startsWith("/") ? path : `/${path}`}`
-  return proxyRequest(request, target)
+  return proxyRequest(request, target, 300_000)
 }
 
 export const GET = handler
@@ -21,3 +21,4 @@ export const OPTIONS = handler
 export const dynamic = "force-dynamic"
 
 export const runtime = "nodejs"
+export const maxDuration = 300

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { AiAccessGate } from "@/components/ai/ai-access-gate"
 import { AiExperience } from "@/components/ai/ai-experience"
 
 const DESCRIPTION =
@@ -50,8 +51,10 @@ export const metadata: Metadata = {
 
 export default function AiPage() {
   return (
-    <main className="h-dvh w-full overflow-hidden bg-background">
-      <AiExperience />
-    </main>
+    <AiAccessGate>
+      <main className="h-dvh w-full overflow-hidden bg-background">
+        <AiExperience />
+      </main>
+    </AiAccessGate>
   )
 }

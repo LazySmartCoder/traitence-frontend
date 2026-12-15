@@ -1,5 +1,7 @@
 export async function apiFetch(path: string, init: RequestInit = {}) {
-  const normalized = path.startsWith("/") ? path : `/${path}`
+  const withSlash = path.startsWith("/") ? path : `/${path}`
+  const [pathname, query] = withSlash.split("?")
+  const normalized = `${pathname.replace(/\/+$/, "")}/${query ? `?${query}` : ""}`
   const headers = new Headers(init.headers)
   if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json")
