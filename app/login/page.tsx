@@ -8,12 +8,20 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>
+}) {
+  const params = await searchParams
+  const next = Array.isArray(params.next) ? params.next[0] : params.next
+  const redirectTo = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/you"
+
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 md:py-16">
-        <SessionGate allowSignup redirectTo="/you" raiseForm />
+      <main className="mx-auto flex max-w-6xl flex-col px-5 pt-0 pb-4 md:pt-2 md:pb-6">
+        <SessionGate allowSignup redirectTo={redirectTo} />
       </main>
       <SiteFooter />
     </>

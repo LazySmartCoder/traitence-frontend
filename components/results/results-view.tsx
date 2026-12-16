@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { ArrowRight, Lightbulb, Printer, RotateCcw } from "lucide-react"
+import { ArrowRight, Lightbulb, Printer, RotateCcw, Star } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState, type CSSProperties } from "react"
 
@@ -149,6 +149,31 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const historical = aiReport?.historical_figure ?? result?.historical_figure ?? null
   const [resolvedArchetypeImage, setResolvedArchetypeImage] = useState<string | null>(null)
   const [resolvedHistoricalImage, setResolvedHistoricalImage] = useState<string | null>(null)
+  const [rating, setRating] = useState(0)
+  const [hoverRating, setHoverRating] = useState(0)
+  const [ratingSaved, setRatingSaved] = useState(false)
+  const [ratingSaving, setRatingSaving] = useState(false)
+  const [ratingModalOpen, setRatingModalOpen] = useState(false)
+
+  useEffect(() => {
+    if (!result?.reportId) return
+    const saved = localStorage.getItem(`traitence_rating_${result.reportId}`)
+    if (saved) {
+      const value = Number(saved)
+      if (value >= 1 && value <= 5) {
+        setRating(value)
+        setRatingSaved(true)
+      }
+    }
+  }, [result?.reportId])
+
+  useEffect(() => {
+    if (!result?.reportId || ratingSaved) return
+    const key = `traitence_rating_${result.reportId}`
+    if (localStorage.getItem(key)) return
+    const t = setTimeout(() => setRatingModalOpen(true), 5000)
+    return () => clearTimeout(t)
+  }, [result?.reportId, ratingSaved])
 
   useEffect(() => {
     let active = true
@@ -232,6 +257,59 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   }))
 
   const emphasis = viz.emphasis === "spectrum" && !bipolarItems.length ? "bars" : viz.emphasis
+
+  async function submitRating(value: number) {
+    if (!result?.reportId || ratingSaving || ratingSaved) return
+    setRating(value)
+    setRatingSaving(true)
+    try {
+      const res = await apiFetch(`/assessments/reports/${result.reportId}/rate/`, {
+        method: "POST",
+        body: JSON.stringify({ module_id: code, rating: value }),
+      })
+      if (!res.ok) throw new Error("rating failed")
+      localStorage.setItem(`traitence_rating_${result.reportId}`, String(value))
+      setRatingSaved(true)
+      setRatingModalOpen(false)
+    } catch {
+      setRating(0)
+    } finally {
+      setRatingSaving(false)
+    }
+  }
+
+  const ratingStars = (size: "lg" | "xl") => (
+    <div className="flex items-center justify-center gap-2" role="radiogroup" aria-label="Rate this report">
+      {[1, 2, 3, 4, 5].map((value) => {
+        const active = value <= (hoverRating || rating)
+        return (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={rating === value}
+            aria-label={`${value} star${value === 1 ? "" : "s"}`}
+            disabled={ratingSaved || ratingSaving || !result?.reportId}
+            onMouseEnter={() => setHoverRating(value)}
+            onMouseLeave={() => setHoverRating(0)}
+            onFocus={() => setHoverRating(value)}
+            onBlur={() => setHoverRating(0)}
+            onClick={() => void submitRating(value)}
+            className="rounded-full p-1 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-default disabled:hover:scale-100"
+          >
+            <Star
+              className={cn(
+                "transition-colors",
+                size === "xl" ? "size-10 md:size-12" : "size-9 md:size-10",
+                active ? "fill-amber-400 text-amber-400" : "fill-transparent text-muted-foreground/35",
+              )}
+              aria-hidden="true"
+            />
+          </button>
+        )
+      })}
+    </div>
+  )
 
   const radarCard = (
     <div className="viz-card flex flex-col gap-2 rounded-3xl bg-card p-6">
@@ -525,6 +603,14 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         </>
       )}
 
+      <section className="flex flex-col items-center gap-4 rounded-3xl bg-card p-6 text-center md:p-8" data-print-hide aria-labelledby="rate-title">
+        <h2 id="rate-title" className="text-2xl font-semibold tracking-tight">
+          {ratingSaved ? "Thanks for rating" : "Rate your experience"}
+        </h2>
+        {ratingStars("lg")}
+        {ratingSaved ? <p className="text-sm text-muted-foreground">Your rating was saved.</p> : null}
+      </section>
+
       <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" data-print-hide>
         <div className="flex flex-wrap gap-3">
           <Link href={`/assessments/${code}/take`} onClick={() => clearProgress(assessment.slug)} className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 font-medium text-background">
@@ -536,6 +622,28 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         </div>
         <Link href="/assessments" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </section>
+
+      {ratingModalOpen && !ratingSaved ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5" role="dialog" aria-modal="true" aria-labelledby="rating-modal-title">
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="relative w-full max-w-md rounded-3xl bg-card p-7 text-center shadow-xl"
+          >
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setRatingModalOpen(false)}
+              className="absolute right-4 top-4 rounded-full px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              ✕
+            </button>
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Quick feedback</p>
+            <h2 id="rating-modal-title" className="mt-2 text-2xl font-semibold tracking-tight">How was this report?</h2>
+            <div className="mt-6">{ratingStars("xl")}</div>
+          </motion.div>
+        </div>
+      ) : null}
     </div>
   )
 }

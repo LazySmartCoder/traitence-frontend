@@ -8,6 +8,7 @@ import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
+import { cn } from "@/lib/utils"
 
 const RESEND_SECONDS = 30
 const USERNAME_RE = /^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/
@@ -35,19 +36,20 @@ interface SessionGateProps {
   children?: ReactNode
   redirectTo?: string
   requireRegistered?: boolean
-  raiseForm?: boolean
   allowSignup?: boolean
+  containerClassName?: string
 }
 
 export function SessionGate({
   children,
   redirectTo,
   requireRegistered = false,
-  raiseForm = false,
   allowSignup = false,
+  containerClassName = "max-w-md",
 }: SessionGateProps) {
   const router = useRouter()
   const { user, loading: authLoading, refresh, logout } = useAuth()
+  const [mode, setMode] = useState<"login" | "signup">("login")
   const [step, setStep] = useState<"email" | "otp" | "name" | "username" | "phone">("email")
   const [email, setEmail] = useState("")
   const [challenge, setChallenge] = useState("")
@@ -60,6 +62,7 @@ export function SessionGate({
   const [resendIn, setResendIn] = useState(0)
   const [registered, setRegistered] = useState<boolean | null>(null)
   const completingProfile = step === "name" || step === "username" || step === "phone"
+  const signupFlow = allowSignup && mode === "signup"
 
   useEffect(() => {
     if (user && redirectTo && !completingProfile) router.replace(redirectTo)
@@ -89,6 +92,10 @@ export function SessionGate({
       setRegistered(isRegistered)
       if (requireRegistered && !allowSignup && isRegistered === false) {
         setError("No account found for this email. Create one by taking an assessment.")
+        return
+      }
+      if (signupFlow && isRegistered === true) {
+        setError("An account with this email already exists. Log in instead.")
         return
       }
       setChallenge(data.challenge)
@@ -132,7 +139,15 @@ export function SessionGate({
         setError("No account found for this email. Create one by taking an assessment.")
         return
       }
-      if (allowSignup && !isRegistered) {
+      if (signupFlow && isRegistered === true) {
+        await logout()
+        setStep("email")
+        setOtp("")
+        setChallenge("")
+        setError("An account with this email already exists. Log in instead.")
+        return
+      }
+      if ((signupFlow || (allowSignup && !isRegistered))) {
         setStep("name")
         await refresh()
         return
@@ -218,23 +233,22 @@ export function SessionGate({
   return (
     <div className="relative overflow-hidden">
       <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-40" />
-      <div className="relative mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col justify-center px-5 py-16">
+      <div className={cn("relative mx-auto flex w-full flex-col justify-start px-5 pt-1 pb-2 md:pt-2 md:pb-4", containerClassName)}>
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-b from-card to-card/95 px-7 py-5 shadow-[0_30px_90px_-42px_rgba(36,75,55,0.55)] md:px-9 md:py-7 ${
-            raiseForm ? "-translate-y-10" : ""
-          }`}
+          className="relative overflow-hidden rounded-3xl border border-border/70 bg-card px-7 py-5 shadow-sm md:px-9 md:py-7"
         >
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/40 via-primary to-accent" />
           <div className="flex flex-col items-center gap-3 text-center">
             <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10">
               {step === "email" ? <UserRound className="size-5" aria-hidden="true" /> : <KeyRound className="size-5" aria-hidden="true" />}
             </span>
             <h1 className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
               {step === "email"
-                ? "Welcome back!!"
+                ? signupFlow
+                  ? "Create your account"
+                  : "Welcome back!!"
                 : step === "otp"
                   ? "Verify your email"
                   : step === "name"
@@ -245,11 +259,13 @@ export function SessionGate({
             </h1>
             <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
               {step === "email"
-                ? "Enter your email to continue. If you already have an account, we’ll sign you in; otherwise, we’ll help you create one."
+                ? signupFlow
+                  ? "Enter your email to get started. We'll send a code to verify it."
+                  : "Enter your email to continue, and we'll send a code to sign you in."
                 : step === "otp"
                   ? <>We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>. It expires in 5 minutes.</>
                   : step === "name"
-                    ? "Let’s start with the name you’d like to use on your profile."
+                    ? "Let's start with the name you'd like to use on your profile."
                     : step === "username"
                       ? "Choose a username for your personal Traitence profile."
                       : "Add a phone number to finish setting up your account."}
@@ -285,9 +301,42 @@ export function SessionGate({
                   className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                  {busy ? "Sending…" : "Continue with email"}
+                  {busy ? "Sending..." : "Continue with email"}
                   {!busy && <ArrowRight className="size-4" aria-hidden="true" />}
                 </button>
+                {allowSignup && (
+                  <p className="pt-2 text-center text-sm text-muted-foreground">
+                    {signupFlow ? (
+                      <>
+                        Already have an account?{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode("login")
+                            setError("")
+                          }}
+                          className="font-medium text-foreground underline-offset-4 hover:underline"
+                        >
+                          Log in
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        Don&apos;t have an account?{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode("signup")
+                            setError("")
+                          }}
+                          className="font-medium text-foreground underline-offset-4 hover:underline"
+                        >
+                          Create account
+                        </button>
+                      </>
+                    )}
+                  </p>
+                )}
               </form>
             ) : step === "otp" ? (
               <form onSubmit={handleOtp} className="mt-7 flex flex-col gap-3">

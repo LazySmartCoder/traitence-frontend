@@ -13,7 +13,7 @@ export default function YouPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-12 md:py-20">
+      <main className="mx-auto flex max-w-6xl flex-col gap-5 px-5 pt-2 pb-8 md:pt-4 md:pb-10">
         <SessionGate>
           <ProfileView />
         </SessionGate>

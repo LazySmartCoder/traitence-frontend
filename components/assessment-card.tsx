@@ -1,7 +1,7 @@
-"use client"
+﻿"use client"
 
 import { motion } from "motion/react"
-import { ArrowUpRight, Hash, ListChecks } from "lucide-react"
+import { ArrowUpRight, Hash, Star } from "lucide-react"
 import Link from "next/link"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { blobPath } from "@/lib/blob"
@@ -12,9 +12,10 @@ import { MODULE_BY_CODE, moduleCodeForSlug } from "@/lib/module-codes"
 interface Props {
   assessment: Assessment
   record?: { progress: Progress | null; result: AssessmentResult | null }
+  upvotes?: number
 }
 
-export function AssessmentCard({ assessment: a, record }: Props) {
+export function AssessmentCard({ assessment: a, record, upvotes = 0 }: Props) {
   const code = moduleCodeForSlug(a.slug)
   const total = code ? MODULE_BY_CODE[code].questionCount : a.questionCount ?? a.questions.length
   const status = record?.progress
@@ -53,8 +54,8 @@ export function AssessmentCard({ assessment: a, record }: Props) {
               </span>
             )}
             <span className="flex items-center gap-1.5">
-              <ListChecks className="size-3.5" aria-hidden="true" />
-              {total} questions
+              <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              {upvotes} Upvotes
             </span>
           </div>
           <span className="flex size-9 items-center justify-center rounded-full bg-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground">

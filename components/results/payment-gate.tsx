@@ -226,7 +226,7 @@ export function PaymentGate({
             Unlock your full report
           </h1>
           <p className="text-pretty leading-relaxed text-muted-foreground">
-            Your answers are saved. Enter your email and pay ₹25 to view your complete{" "}
+            Your answers are saved. Enter your email and pay ₹29 to view your complete{" "}
             {assessment.title} report. It will also be emailed to you.
           </p>
         </div>
@@ -263,7 +263,7 @@ export function PaymentGate({
               ? "Waiting for payment…"
               : status === "creating"
                 ? "Starting payment…"
-                : "Pay ₹25 & view report"}
+                : "Pay ₹29 & view report"}
         </button>
       </form>
 

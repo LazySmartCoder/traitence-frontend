@@ -5,6 +5,7 @@ import { Hero } from "@/components/home/hero"
 import { HowItWorks } from "@/components/home/how-it-works"
 import { Mission } from "@/components/home/mission"
 import { Testimonials } from "@/components/home/testimonials"
+import { WhyTrustUs } from "@/components/home/why-trust-us"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 export const metadata: Metadata = {
@@ -60,6 +61,7 @@ export default function HomePage() {
       <main>
         <Hero />
         <Mission />
+        <WhyTrustUs />
         <Testimonials />
         <CategoryStrip />
         <AiSandbox />

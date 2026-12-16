@@ -1,8 +1,10 @@
 "use client"
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { apiFetch } from "@/lib/api-client"
 import { assessments, categories, type CategoryId } from "@/lib/assessments"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 import { useAllRecords } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { AssessmentCard } from "./assessment-card"
@@ -11,9 +13,25 @@ const SLUGS = assessments.map((a) => a.slug)
 
 export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId | "all" }) {
   const [active, setActive] = useState<CategoryId | "all">(initial)
+  const [upvotes, setUpvotes] = useState<Record<string, number>>({})
   const records = useAllRecords(SLUGS)
   const list = active === "all" ? assessments : assessments.filter((a) => a.category === active)
   const tabs = [{ id: "all" as const, label: "All 20" }, ...categories]
+
+  useEffect(() => {
+    let activeReq = true
+    apiFetch("/assessments/upvotes/")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!activeReq || !json || typeof json !== "object") return
+        const map = (json as { upvotes?: Record<string, number> }).upvotes
+        if (map && typeof map === "object") setUpvotes(map)
+      })
+      .catch(() => {})
+    return () => {
+      activeReq = false
+    }
+  }, [])
 
   return (
     <div className="flex flex-col gap-8">
@@ -43,9 +61,10 @@ export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId |
       </LayoutGroup>
       <motion.div layout className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
-          {list.map((a) => (
-            <AssessmentCard key={a.slug} assessment={a} record={records[a.slug]} />
-          ))}
+          {list.map((a) => {
+            const code = moduleCodeForSlug(a.slug) ?? a.slug.toUpperCase()
+            return <AssessmentCard key={a.slug} assessment={a} record={records[a.slug]} upvotes={upvotes[code] ?? 0} />
+          })}
         </AnimatePresence>
       </motion.div>
     </div>

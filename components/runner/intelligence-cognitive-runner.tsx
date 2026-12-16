@@ -65,7 +65,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
   const [data, setData] = useState<IQResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice] = useState<string | null>(null)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [times, setTimes] = useState<Record<number, number>>({})
@@ -93,9 +93,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         }
         if (!mounted || !json) return
         setData(json)
-        if ((json as any)?.fallback_to_base && (json as any)?.variant_error) {
-          setNotice(`AI could not regenerate questions after 2 tries. Using base questions. ${String((json as any).variant_error)}`)
-        }
+        // silent fallback to base questions
         const savedRaw = typeof window !== "undefined" ? window.localStorage.getItem(KEY(slug)) : null
         const saved = savedRaw ? JSON.parse(savedRaw) : null
         const timeRaw = typeof window !== "undefined" ? window.localStorage.getItem(TIME_KEY(slug)) : null

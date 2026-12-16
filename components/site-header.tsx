@@ -86,6 +86,8 @@ export function SiteHeader() {
   async function handleLogout() {
     await logout()
     setMenuOpen(false)
+    router.replace("/")
+    router.refresh()
   }
 
   function handleNavClick(href: string) {

@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  TrendingUp,
   Zap,
 } from "lucide-react"
 import Link from "next/link"
@@ -77,9 +76,9 @@ type Status = "idle" | "creating" | "awaiting" | "verifying" | "success" | "erro
 const PLANS = {
   report: {
     name: "Your report",
-    price: "₹25",
+    price: "₹29",
     unit: "one-time",
-    paise: 2500,
+    paise: 2900,
     tagline: "Unlock the full report for this assessment.",
     icon: FileText,
     features: [
@@ -113,7 +112,7 @@ const REVIEWS = [
     name: "Rohan Mehta",
     role: "Product Analyst · Bengaluru",
     quote:
-      "Took this on a whim after a friend forwarded it. The report was scarily accurate about how I freeze up under deadlines. Paid ₹25 without thinking twice — cheaper than my morning coffee.",
+      "Took this on a whim after a friend forwarded it. The report was scarily accurate about how I freeze up under deadlines. Paid ₹29 without thinking twice — cheaper than my morning coffee.",
   },
   {
     name: "Priya Nair",
@@ -171,7 +170,7 @@ function initials(name: string) {
     .join("")
 }
 
-export function Checkout({ assessment }: { assessment: Assessment }) {
+export function Checkout({ assessment, embedded = false, onUnlocked }: { assessment: Assessment; embedded?: boolean; onUnlocked?: () => void }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const router = useRouter()
   const result = useResult(assessment.slug)
@@ -244,6 +243,7 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
       setPaidEmail(savedEmail)
       setPending(null)
       setStatus("success")
+      if (embedded) onUnlocked?.()
     }
 
     try {
@@ -396,29 +396,27 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
   }
 
   return (
-    <div className="relative overflow-hidden">
-      <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-40" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-48 top-24 size-[32rem] opacity-40">
-        <MorphBlob seed={assessment.seed} breathe={false} className="size-full" />
-      </div>
-      <div aria-hidden="true" className="pointer-events-none absolute -right-48 top-1/3 size-[36rem] opacity-40">
-        <MorphBlob seed={assessment.seed + 9} breathe={false} className="size-full" />
-      </div>
+    <div className={embedded ? "" : "relative overflow-hidden"}>
+      {!embedded && <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-40" />}
+      {!embedded && <div aria-hidden="true" className="pointer-events-none absolute -left-48 top-24 size-[32rem] opacity-40"><MorphBlob seed={assessment.seed} breathe={false} className="size-full" /></div>}
+      {!embedded && <div aria-hidden="true" className="pointer-events-none absolute -right-48 top-1/3 size-[36rem] opacity-40"><MorphBlob seed={assessment.seed + 9} breathe={false} className="size-full" /></div>}
 
-      <div className="relative mx-auto max-w-6xl px-5 py-12 md:py-16">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
-            <Sparkles className="size-3.5" aria-hidden="true" />
-            Assessment complete
-          </span>
-          <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
-            Prove what you&apos;re <span className="text-primary">capable of.</span>
-          </h1>
-          <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground md:text-lg">
-            This isn&apos;t just about knowing yourself — it&apos;s about proving your ability with evidence you can put on
-            your résumé or LinkedIn. Pay once to see this report, or go all-in with Traitence Plus.
-          </p>
-        </div>
+      <div className={embedded ? "" : "relative mx-auto max-w-6xl px-5 py-12 md:py-16"}>
+        {!embedded && (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              Assessment complete
+            </span>
+            <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
+              Prove what you&apos;re <span className="text-primary">capable of.</span>
+            </h1>
+            <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground md:text-lg">
+              This isn&apos;t just about knowing yourself - it&apos;s about proving your ability with evidence you can put on
+              your resume or LinkedIn. Pay once to see this report, or go all-in with Traitence Plus.
+            </p>
+          </div>
+        )}
 
         {status === "success" ? (
           <motion.div
@@ -459,7 +457,7 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
             </div>
           </motion.div>
         ) : (
-          <div className="mt-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+          <div className={cn(embedded ? "mt-2" : "mt-10", "grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start")}>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <h2 className="text-xl font-semibold tracking-tight">Choose how deep you want to go</h2>
@@ -593,7 +591,7 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
                           ? "Starting payment…"
                           : plan === "plus"
                             ? "Subscribe — ₹99/month"
-                            : "Pay ₹25 & view report"}
+                            : "Pay ₹29 & view report"}
                   </button>
                 </form>
 
@@ -638,29 +636,6 @@ export function Checkout({ assessment }: { assessment: Assessment }) {
             </div>
           </div>
         )}
-
-        <section className="mt-12 overflow-hidden rounded-3xl bg-foreground p-6 text-background md:p-10">
-          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
-            <div className="flex flex-col gap-3">
-              <span className="text-xs font-medium uppercase tracking-[0.16em] text-accent">More than a score</span>
-              <h2 className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
-                This is not just about knowing yourself.
-              </h2>
-              <p className="max-w-2xl text-pretty leading-relaxed text-background/70">
-                It&apos;s about proving your ability with evidence — scores, breakdowns and insights you can actually
-                show on your résumé or LinkedIn profile. Backed by research, explained in plain language.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <span className="flex items-center gap-2 rounded-full border border-background/20 px-4 py-2 text-sm">
-                <FileText className="size-4 text-accent" aria-hidden="true" /> Résumé-ready
-              </span>
-              <span className="flex items-center gap-2 rounded-full border border-background/20 px-4 py-2 text-sm">
-                <TrendingUp className="size-4 text-accent" aria-hidden="true" /> LinkedIn-ready
-              </span>
-            </div>
-          </div>
-        </section>
 
         <section className="mt-12 flex flex-col gap-6" aria-labelledby="reviews-title">
           <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">

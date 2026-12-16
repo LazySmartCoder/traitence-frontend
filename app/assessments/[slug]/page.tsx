@@ -1,5 +1,5 @@
-import type { Metadata } from "next"
-import { Hash, ListChecks } from "lucide-react"
+﻿import type { Metadata } from "next"
+import { Star } from "lucide-react"
 import { notFound } from "next/navigation"
 import { MorphBlob } from "@/components/morph-blob"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
@@ -80,6 +80,18 @@ async function getBankMeta(code: string) {
   }
 }
 
+async function getLatestUpvotes(code: string) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/assessments/upvotes/`, { cache: "no-store" })
+    if (!res.ok) return 0
+    const data = await res.json()
+    const value = data?.upvotes?.[code]
+    return typeof value === "number" ? value : 0
+  } catch {
+    return 0
+  }
+}
+
 export default async function AssessmentIntro({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: param } = await params
   const slug = slugFromParam(param) ?? param
@@ -87,7 +99,7 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
   if (!a) notFound()
 
   const code = moduleCodeForSlug(slug)
-  const bankMeta = code ? await getBankMeta(code) : null
+  const [bankMeta, latestUpvotes] = code ? await Promise.all([getBankMeta(code), getLatestUpvotes(code)]) : [null, 0]
   const count = bankMeta?.count || (a.questionCount ?? a.questions.length)
   const domainLabels = (bankMeta?.domains?.length ? bankMeta!.domains : []).map((d) => d.replaceAll("_", " ")).map((d) => d.charAt(0).toUpperCase() + d.slice(1))
   const typeLabels = domainLabels.length ? domainLabels : questionTypeSummary(a)
@@ -109,9 +121,9 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
             <p className="text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl">{a.description}</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
               <span className="flex items-start gap-2">
-                <ListChecks className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <Star className="mt-0.5 size-4 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
                 <span>
-                  {count} questions · {typeLabels.join(", ")}
+                  {latestUpvotes} Upvotes · {typeLabels.join(", ")}
                 </span>
               </span>
             </div>
@@ -139,7 +151,7 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
               <h2 className="text-xl font-semibold tracking-tight">Before you begin</h2>
               <ul className="flex flex-col gap-3 text-sm leading-relaxed text-background/75">
                 <li>Answer as you usually are, not as you&apos;d like to be.</li>
-                <li>Go with your first instinct — there are no right answers on trait questions.</li>
+                <li>Go with your first instinct â€” there are no right answers on trait questions.</li>
                 <li>Progress saves automatically on this device.</li>
               </ul>
               <p className="mt-auto border-t border-background/15 pt-4 text-xs leading-relaxed text-background/60">{a.basis}</p>

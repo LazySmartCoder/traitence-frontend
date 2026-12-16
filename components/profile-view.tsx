@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { ArrowRight, Crown, Mail, Pencil, Phone } from "lucide-react"
+import { ArrowRight, CreditCard, Crown, Mail, Pencil, Phone } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { assessments, categories, categoryLabel } from "@/lib/assessments"
@@ -255,19 +255,34 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
               </div>
             )}
             {!isPublic && (
-              <Link
-                href="/you/edit"
-                className="group flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3 transition-colors hover:bg-background/[0.12]"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
-                  <Pencil className="size-4" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Actions</span>
-                  <span className="block font-medium">Edit profile</span>
-                </span>
-                <ArrowRight className="size-4 text-background/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
+              <>
+                <Link
+                  href="/you/edit"
+                  className="group flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3 transition-colors hover:bg-background/[0.12]"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                    <Pencil className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Actions</span>
+                    <span className="block font-medium">Edit profile</span>
+                  </span>
+                  <ArrowRight className="size-4 text-background/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/manage-subscription"
+                  className="group flex items-center gap-3 rounded-2xl border border-background/15 bg-background/[0.06] px-4 py-3 transition-colors hover:bg-background/[0.12]"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/10 text-background/70">
+                    <CreditCard className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/50">Subscription</span>
+                    <span className="block font-medium">Manage subscription</span>
+                  </span>
+                  <ArrowRight className="size-4 text-background/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+              </>
             )}
           </div>
           {!isPublic && (

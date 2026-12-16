@@ -53,20 +53,19 @@ export function StartActions({ slug, total, href }: { slug: string; total: numbe
           throw new Error("Failed to prepare assessment questions.")
         }
       } catch (e: any) {
-        // Fallback to base questions as-is, but keep the error for the user.
         try {
           const baseRes = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
           const baseJson = await baseRes.json().catch(() => null)
           if (baseRes.ok && baseJson?.questions) {
             const key = code === "IQ" ? `traitence:iq-variant:${slug}` : `traitence:bank-variant:${code}`
-            window.localStorage.setItem(key, JSON.stringify({ ...baseJson, variant: false, variant_count: 0, fallback_to_base: true, variant_error: e?.message || "AI could not regenerate questions." }))
+            window.localStorage.setItem(key, JSON.stringify({ ...baseJson, variant: false, variant_count: 0, fallback_to_base: true }))
           } else {
-            setStartError(e?.message || "AI could not regenerate questions.")
+            setStartError("Could not prepare the assessment. Please try again.")
             setStarting(false)
             return
           }
         } catch {
-          setStartError(e?.message || "AI could not regenerate questions.")
+          setStartError("Could not prepare the assessment. Please try again.")
           setStarting(false)
           return
         }
