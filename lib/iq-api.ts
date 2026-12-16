@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/api-config"
+import { BACKEND_URL } from "@/lib/api-config"
 
 ﻿export type IQOption = { label: string; text: string }
 export type IQStimulus = { id: string; kind: string; text: string; display_seconds: number; context?: string }
@@ -18,7 +18,7 @@ export type IQQuestionPayload =
   | { detail: string; done?: boolean; status?: string; current_index?: number }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${BACKEND_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
     cache: "no-store",
@@ -29,7 +29,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const iqApi = {
-  base: API_BASE_URL,
+  base: BACKEND_URL,
   info: () => api<any>("/intelligence-cognitive/info"),
   bank: () => api<any>("/intelligence-cognitive/bank"),
   start: () => api<{ attempt_id: string; total_questions: number; current_index: number }>("/intelligence-cognitive/start", { method: "POST" }),

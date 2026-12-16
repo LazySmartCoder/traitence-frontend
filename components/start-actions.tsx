@@ -7,7 +7,7 @@ import { useState } from "react"
 import { clearProgress, useHydrated, useProgress, useResult } from "@/lib/store"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { apiFetch } from "@/lib/api-client"
-import { API_BASE_URL } from "@/lib/api-config"
+import { BACKEND_URL } from "@/lib/api-config"
 
 export function StartActions({ slug, total, href }: { slug: string; total: number; href?: string }) {
   const router = useRouter()
@@ -54,7 +54,7 @@ export function StartActions({ slug, total, href }: { slug: string; total: numbe
         }
       } catch (e: any) {
         try {
-          const baseRes = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
+          const baseRes = await fetch(`${BACKEND_URL}/api/${code}`, { cache: "no-store" })
           const baseJson = await baseRes.json().catch(() => null)
           if (baseRes.ok && baseJson?.questions) {
             const key = code === "IQ" ? `traitence:iq-variant:${slug}` : `traitence:bank-variant:${code}`
