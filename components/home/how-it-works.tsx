@@ -1,5 +1,6 @@
 import { Brain, CircleUser, HeartPulse, Route, Shield } from "lucide-react"
-import { categories } from "@/lib/assessments"
+import Link from "next/link"
+import { assessments, categories } from "@/lib/assessments"
 import { MorphBlob } from "../morph-blob"
 
 const SEEDS = [11, 23, 37, 51, 67]
@@ -33,22 +34,37 @@ export function HowItWorks() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {categories.map((c, i) => {
             const Icon = ICONS[c.id]
+            const count = assessments.filter((a) => a.category === c.id).length
             return (
               <li key={c.id}>
-                <div className="relative flex h-full min-h-56 flex-col gap-5 overflow-hidden rounded-3xl border border-background/15 p-5">
-                  <span className="relative flex size-14 items-center justify-center">
-                    <MorphBlob seed={SEEDS[i]} duration={6 + i} className="absolute inset-0 size-14" />
-                    <Icon className="relative size-6 text-foreground/75" aria-hidden="true" />
-                  </span>
-                  <div className="relative mt-auto flex flex-col gap-2">
-                    <h3 className="text-xl font-semibold">{c.label}</h3>
-                    <p className="text-sm leading-relaxed text-background/75">{MEANINGS[c.id] ?? c.blurb}</p>
+                <Link href={`/assessments?category=${c.id}`} className="block h-full rounded-3xl">
+                  <div className="relative flex h-full min-h-56 flex-col gap-5 overflow-hidden rounded-3xl border border-background/15 p-5">
+                    <span className="relative flex size-14 items-center justify-center">
+                      <MorphBlob seed={SEEDS[i]} duration={6 + i} className="absolute inset-0 size-14" />
+                      <Icon className="relative size-6 text-foreground/75" aria-hidden="true" />
+                    </span>
+                    <div className="relative mt-auto flex flex-col gap-2">
+                      <h3 className="text-xl font-semibold">
+                        {c.label}
+                        {"\u00a0"}
+                        <span className="whitespace-nowrap text-base font-semibold text-background">[{count}]</span>
+                      </h3>
+                      <p className="text-sm leading-relaxed text-background/75">{MEANINGS[c.id] ?? c.blurb}</p>
+                    </div>
                   </div>
-                </div>
+                </Link>
               </li>
             )
           })}
         </ul>
+        <div className="flex justify-center">
+          <Link
+            href="/assessments"
+            className="inline-flex items-center justify-center rounded-full bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-background/90"
+          >
+            Decode Yourself
+          </Link>
+        </div>
       </div>
     </section>
   )

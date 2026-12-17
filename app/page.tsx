@@ -61,11 +61,11 @@ export default function HomePage() {
       <main>
         <Hero />
         <Mission />
+        <HowItWorks />
         <WhyTrustUs />
         <Testimonials />
         <CategoryStrip />
         <AiSandbox />
-        <HowItWorks />
       </main>
       <SiteFooter />
     </>

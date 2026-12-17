@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { AssessmentExplorer } from "@/components/assessment-explorer"
+import { categories, type CategoryId } from "@/lib/assessments"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 const DESCRIPTION =
@@ -49,7 +50,15 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-export default function AssessmentsPage() {
+export default async function AssessmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>
+}) {
+  const { category } = await searchParams
+  const valid = new Set<string>(categories.map((c) => c.id))
+  const initial: CategoryId | "all" = category && valid.has(category) ? (category as CategoryId) : "all"
+
   return (
     <>
       <SiteHeader />
@@ -63,7 +72,7 @@ export default function AssessmentsPage() {
             yourself each time.
           </p>
         </div>
-        <AssessmentExplorer />
+        <AssessmentExplorer initial={initial} />
       </main>
       <SiteFooter />
     </>

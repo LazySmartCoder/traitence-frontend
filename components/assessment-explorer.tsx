@@ -14,6 +14,10 @@ const SLUGS = assessments.map((a) => a.slug)
 export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId | "all" }) {
   const [active, setActive] = useState<CategoryId | "all">(initial)
   const [upvotes, setUpvotes] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    setActive(initial)
+  }, [initial])
   const records = useAllRecords(SLUGS)
   const list = active === "all" ? assessments : assessments.filter((a) => a.category === active)
   const tabs = [{ id: "all" as const, label: "All 20" }, ...categories]
