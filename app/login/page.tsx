@@ -21,7 +21,7 @@ export default async function LoginPage({
     <>
       <SiteHeader />
       <main className="mx-auto flex max-w-6xl flex-col px-5 pt-0 pb-4 md:pt-2 md:pb-6">
-        <SessionGate allowSignup redirectTo={redirectTo} />
+        <SessionGate redirectTo={redirectTo} />
       </main>
       <SiteFooter />
     </>

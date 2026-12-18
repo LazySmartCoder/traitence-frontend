@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 import { ScoreRing } from "./score-ring"
 import { TraitRadar } from "./trait-radar"
-import { IQResultsDashboard } from "./iq-results-dashboard"
+import { IQResultsDashboard, IQScaleHero } from "./iq-results-dashboard"
 import { PreferenceQuestionReview } from "./preference-question-review"
 import { HorizontalBars } from "./charts/horizontal-bars"
 import { ResponseDistribution } from "./charts/response-distribution"
@@ -239,11 +239,13 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const normalizeDimensionKey = (key: string) => key.toLowerCase().replace(/[-\s]+/g, "_")
   const isCognitive = !!result.correct
   const isIQ = assessment.slug === "logical-reasoning" && !!result.iq
-  const ringValue = isCognitive ? result.overall : (top?.score ?? 0)
-  const ringLabel = isCognitive ? `${result.correct?.right} of ${result.correct?.total} correct` : (top?.label ?? "Overall")
+  const weightedScore = Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0)
+  const ringValue = isIQ ? weightedScore : isCognitive ? result.overall : (top?.score ?? 0)
+  const ringMax = 100
+  const ringLabel = isIQ ? "Weighted cognitive score / 100" : isCognitive ? `${result.correct?.right} of ${result.correct?.total} correct` : (top?.label ?? "Overall")
 
   const baseSummary = isIQ
-    ? `Weighted cognitive score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "\u2014")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "\u2014")}. This is a descriptive performance report, not a standardized IQ or percentile.`
+    ? `Weighted cognitive score: ${weightedScore.toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} items, with ${result.iq?.overall?.correct ?? 0} correct and ${result.iq?.overall?.unanswered ?? 0} unanswered. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "\u2014")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "\u2014")}.`
     : isCognitive
     ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "\u2014"} (${bottom?.score ?? 0}) offers the most room to grow.`
     : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
@@ -359,7 +361,8 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               <h2 id="identity-title" className="text-3xl font-semibold tracking-tight">{archetype.name}</h2>
               {archetype.tagline ? <p className="text-base font-medium" style={{ color: viz.accent }}>{archetype.tagline}</p> : null}
               <p className="leading-relaxed text-muted-foreground">{archetype.description}</p>
-              <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{archetype.disclaimer || "A symbolic narrative based on self-reported answers; not a validated personality type."}</p>
+              {archetype.relative_note ? <p className="rounded-2xl bg-background/70 p-4 text-sm leading-relaxed text-foreground/85"><span className="font-medium">Relative pattern: </span>{archetype.relative_note}</p> : null}
+              <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{archetype.disclaimer || "A symbolic narrative based on this attempt; not a validated personality type."}</p>
             </div>
           </div>
         </motion.article>
@@ -376,7 +379,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Historical lens{historical.role ? ` · ${historical.role}` : ""}</p>
               <h3 className="text-3xl font-semibold tracking-tight">{historical.name}</h3>
               <p className="leading-relaxed text-muted-foreground">{historical.story}</p>
-              {historical.connection ? <p className="rounded-2xl bg-background/70 p-4 text-sm leading-relaxed text-foreground/85"><span className="font-medium">A reflective connection: </span>{historical.connection}</p> : null}
+              {historical.connection ? <p className="rounded-2xl bg-background/70 p-4 text-sm leading-relaxed text-foreground/85"><span className="font-medium">A reflective lens: </span>{historical.connection}</p> : null}
               {historical.reflection ? <p className="text-sm leading-relaxed text-muted-foreground"><span className="font-medium text-foreground/80">Try this: </span>{historical.reflection}</p> : null}
               <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{historical.disclaimer || "Historical illustration only; not evidence of similarity, diagnosis, or endorsement."}</p>
             </div>
@@ -391,6 +394,8 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-16"
       style={{ "--module-accent": viz.accent, "--module-soft": viz.soft } as CSSProperties}
     >
+      {isIQ ? <IQScaleHero iq={result.iq} /> : null}
+
       <motion.section initial="hidden" animate="show" className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
           <MorphBlob seed={assessment.seed + 3} className="size-full" />
@@ -407,7 +412,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
             )}
           </div>
           <motion.div variants={rise} custom={3} className="flex justify-center">
-            <ScoreRing value={ringValue} label={ringLabel} />
+            <ScoreRing value={ringValue} label={ringLabel} max={ringMax} />
           </motion.div>
         </div>
       </motion.section>
@@ -427,7 +432,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       {identitySection}
 
       {isIQ ? (
-        <IQResultsDashboard assessment={assessment} iq={result.iq} />
+        <IQResultsDashboard assessment={assessment} iq={result.iq} interpretation={aiReport?.interpretation} />
       ) : (
         <>
           <section aria-labelledby="visual-title" className="flex flex-col gap-6">

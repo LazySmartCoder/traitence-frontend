@@ -173,6 +173,10 @@ export function ProfileEditor() {
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">/u/</span>
             <input
+              required
+              minLength={3}
+              maxLength={30}
+              pattern="[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])?"
               value={profile.username ?? ""}
               onChange={(event) => setProfile({ ...profile, username: event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })}
               placeholder="your-name"
@@ -185,6 +189,7 @@ export function ProfileEditor() {
           <label className="flex flex-col gap-2 text-sm font-medium">
             Name
             <input
+              required
               value={profile.name}
               onChange={(event) => setProfile({ ...profile, name: event.target.value })}
               placeholder="Your display name"
@@ -194,6 +199,9 @@ export function ProfileEditor() {
           <label className="flex flex-col gap-2 text-sm font-medium">
             Mobile
             <input
+              required
+              type="tel"
+              minLength={7}
               value={profile.mobile}
               onChange={(event) => setProfile({ ...profile, mobile: event.target.value })}
               placeholder="+91 90000 00000"
@@ -205,6 +213,7 @@ export function ProfileEditor() {
           <span>Email</span>
           <input
             type="email"
+            required
             value={emailDraft}
             onChange={(event) => {
               setEmailDraft(event.target.value)
@@ -231,6 +240,10 @@ export function ProfileEditor() {
                 </span>
               </p>
               <input
+                required
+                minLength={4}
+                maxLength={6}
+                pattern="[0-9]{4,6}"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 value={emailOtp}

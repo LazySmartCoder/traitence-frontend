@@ -147,12 +147,15 @@ export function SessionGate({
         setError("An account with this email already exists. Log in instead.")
         return
       }
-      if ((signupFlow || (allowSignup && !isRegistered))) {
-        setStep("name")
-        await refresh()
+      const me = await refresh()
+      const needsProfile = !me?.name?.trim() || !me?.username?.trim() || !me?.mobile?.trim()
+      if (isRegistered === false || needsProfile) {
+        if (me?.name) setName(me.name)
+        if (me?.username) setUsername(me.username)
+        if (me?.mobile) setMobile(me.mobile)
+        setStep(!me?.name?.trim() ? "name" : !me?.username?.trim() ? "username" : "phone")
         return
       }
-      await refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code did not work.")
     } finally {
@@ -195,7 +198,7 @@ export function SessionGate({
       const res = await apiFetch("/profile/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, name: name.trim(), username: username.trim(), mobile: value }),
+        body: JSON.stringify({ name: name.trim(), username: username.trim().toLowerCase(), mobile: value }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -205,10 +208,18 @@ export function SessionGate({
           setError(detail)
           return
         }
+        if (/phone|mobile/i.test(detail)) {
+          setError(detail)
+          return
+        }
         throw new Error(detail)
       }
-      setStep("email")
       await refresh()
+      if (redirectTo) {
+        router.replace(redirectTo)
+      } else {
+        setStep("email")
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your account.")
     } finally {
@@ -304,39 +315,7 @@ export function SessionGate({
                   {busy ? "Sending..." : "Continue with email"}
                   {!busy && <ArrowRight className="size-4" aria-hidden="true" />}
                 </button>
-                {allowSignup && (
-                  <p className="pt-2 text-center text-sm text-muted-foreground">
-                    {signupFlow ? (
-                      <>
-                        Already have an account?{" "}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMode("login")
-                            setError("")
-                          }}
-                          className="font-medium text-foreground underline-offset-4 hover:underline"
-                        >
-                          Log in
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        Don&apos;t have an account?{" "}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMode("signup")
-                            setError("")
-                          }}
-                          className="font-medium text-foreground underline-offset-4 hover:underline"
-                        >
-                          Create account
-                        </button>
-                      </>
-                    )}
-                  </p>
-                )}
+
               </form>
             ) : step === "otp" ? (
               <form onSubmit={handleOtp} className="mt-7 flex flex-col gap-3">

@@ -3,12 +3,13 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
 import { useEffect, useRef } from "react"
 
-export function ScoreRing({ value, label }: { value: number; label: string }) {
+export function ScoreRing({ value, label, max = 100 }: { value: number; label: string; max?: number }) {
   const r = 70
   const circumference = 2 * Math.PI * r
+  const upper = max > 0 ? max : 100
   const mv = useMotionValue(0)
   const rounded = useTransform(mv, (v) => Math.round(v))
-  const offset = useTransform(mv, (v) => circumference * (1 - v / 100))
+  const offset = useTransform(mv, (v) => circumference * (1 - Math.min(Math.max(v / upper, 0), 1)))
 
   useEffect(() => {
     const c = animate(mv, value, { duration: 1.6, ease: [0.22, 1, 0.36, 1], delay: 0.3 })
@@ -37,7 +38,7 @@ export function ScoreRing({ value, label }: { value: number; label: string }) {
         <span className="mt-1 max-w-28 text-center text-xs leading-tight text-muted-foreground">{label}</span>
       </div>
       <span className="sr-only">
-        {label}: {value} out of 100
+        {label}: {value} out of {upper}
       </span>
     </div>
   )

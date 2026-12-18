@@ -43,7 +43,7 @@ export function HowItWorks() {
                       <MorphBlob seed={SEEDS[i]} duration={6 + i} className="absolute inset-0 size-14" />
                       <Icon className="relative size-6 text-foreground/75" aria-hidden="true" />
                     </span>
-                    <div className="relative mt-auto flex flex-col gap-2">
+                    <div className="relative flex flex-col gap-2">
                       <h3 className="text-xl font-semibold">
                         {c.label}
                         {"\u00a0"}

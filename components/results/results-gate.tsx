@@ -43,10 +43,10 @@ function ResonanceMarquee() {
           A glimpse into your full report
         </span>
         <h2 id="resonance-title" className="text-balance text-3xl font-semibold tracking-tight md:text-5xl">
-          Wanna see who you resonate with?
+          Who might spark a useful reflection?
         </h2>
         <p className="max-w-2xl text-pretty text-base leading-relaxed text-background/70 md:text-lg">
-          Unlock your report to discover the historical figure whose pattern of thinking most closely matches yours.
+          Unlock your report to see a symbolic archetype and a historical lens chosen for the relative pattern in this attempt, not a claim of similarity.
         </p>
       </div>
 
@@ -329,11 +329,21 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
   const top = sorted[0]
   const bottom = sorted[sorted.length - 1]
   const isCognitive = !!result?.correct
-  const ringValue = isCognitive ? Math.round(Number(result.overall ?? 0)) : Math.round(Number(top?.score ?? 0))
-  const ringLabel = isCognitive
+  const isIQ = !!result?.iq
+  const ringValue = isIQ
+    ? Math.round(Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0))
+    : isCognitive
+    ? Math.round(Number(result.overall ?? 0))
+    : Math.round(Number(top?.score ?? 0))
+  const ringMax = 100
+  const ringLabel = isIQ
+    ? "Weighted cognitive score / 100"
+    : isCognitive
     ? `${result.correct.right} of ${result.correct.total} correct`
     : top?.label ?? "Overall"
-  const baseSummary = isCognitive
+  const baseSummary = isIQ
+    ? `Weighted cognitive score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} items, with ${result.iq?.overall?.correct ?? 0} correct and ${result.iq?.overall?.unanswered ?? 0} unanswered. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "—")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "—")}.`
+    : isCognitive
     ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "—"} (${bottom?.score ?? 0}) offers the most room to grow.`
     : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
   const summary =
@@ -363,7 +373,7 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
             ) : null}
           </div>
           <div className="flex justify-center">
-            <ScoreRing value={ringValue} label={ringLabel} />
+            <ScoreRing value={ringValue} label={ringLabel} max={ringMax} />
           </div>
         </div>
       </section>
