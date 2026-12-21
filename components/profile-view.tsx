@@ -45,28 +45,38 @@ export type ProfileData = {
 }
 
 async function resolveWikiImage(name?: string | null, fallbackName?: string | null): Promise<string | null> {
-  const names = [name, fallbackName].map((value) => (value || "").trim()).filter(Boolean)
-  const titles: string[] = []
+  const names = [...new Set([name, fallbackName].map((value) => (value || "").trim()).filter(Boolean))]
   for (const key of names) {
-    if (!titles.includes(key)) titles.push(key)
-    if (key.toLowerCase().startsWith("the ")) {
-      const short = key.slice(4)
-      if (short && !titles.includes(short)) titles.push(short)
-    }
-  }
-  for (const title of titles) {
-    try {
-      const url =
-        "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
-        "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
-        `&titles=${encodeURIComponent(title)}`
-      const res = await fetch(url)
-      if (!res.ok) continue
-      const json = await res.json()
-      const src = json?.query?.pages?.[0]?.thumbnail?.source
-      if (typeof src === "string" && src) return src
-    } catch {
-      // try next candidate title
+    const queries = [key]
+    if (key.toLowerCase().startsWith("the ")) queries.push(key.slice(4))
+    for (const query of queries) {
+      try {
+        const searchUrl =
+          "https://en.wikipedia.org/w/api.php?action=query&generator=search" +
+          "&gsrnamespace=0&gsrlimit=5&prop=pageimages&piprop=thumbnail" +
+          "&pithumbsize=500&pilicense=free&formatversion=2&format=json&origin=*" +
+          `&gsrsearch=${encodeURIComponent(query)}`
+        const res = await fetch(searchUrl)
+        if (res.ok) {
+          const json = await res.json()
+          const pages: any[] = json?.query?.pages ?? []
+          const src = [...pages]
+            .sort((a, b) => (a?.index ?? 999) - (b?.index ?? 999))
+            .find((page) => typeof page?.thumbnail?.source === "string")?.thumbnail?.source
+          if (typeof src === "string" && src) return src
+        }
+        const titleUrl =
+          "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
+          "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
+          `&titles=${encodeURIComponent(query)}`
+        const titleRes = await fetch(titleUrl)
+        if (!titleRes.ok) continue
+        const titleJson = await titleRes.json()
+        const titleSrc = titleJson?.query?.pages?.[0]?.thumbnail?.source
+        if (typeof titleSrc === "string" && titleSrc) return titleSrc
+      } catch {
+        // try the next candidate query
+      }
     }
   }
   return null

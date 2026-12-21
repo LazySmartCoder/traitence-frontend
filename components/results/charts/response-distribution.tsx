@@ -28,8 +28,8 @@ export function ResponseDistribution({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
         {objective ? (
           <>
-            <Legend color="var(--secondary)" label="Incorrect / unanswered" />
-            <Legend color={accent} label="Correct" />
+            <Legend color="var(--secondary)" label="Good try / skipped" />
+            <Legend color={accent} label="Got it right" />
           </>
         ) : (
           <>

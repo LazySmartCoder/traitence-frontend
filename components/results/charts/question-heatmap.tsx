@@ -20,11 +20,11 @@ export function QuestionHeatmap({ cells, accent }: { cells: HeatCell[]; accent: 
           <>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: accent }} aria-hidden="true" />
-              Correct
+              Got it right
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-[3px] border border-border bg-secondary" aria-hidden="true" />
-              Incorrect / unanswered
+              Good try / skipped
             </span>
           </>
         ) : (
@@ -83,7 +83,7 @@ function cellBackground(cell: HeatCell, accent: string, objective: boolean) {
 function cellTitle(cell: HeatCell) {
   const parts = [`Q${cell.number}`, cell.label]
   if (cell.selected) parts.push(`Selected: ${cell.selected}`)
-  if (cell.correct !== null) parts.push(cell.correct ? "Correct" : "Incorrect")
+  if (cell.correct !== null) parts.push(cell.correct ? "Got it right" : "Good try")
   else if (cell.position !== null) parts.push(`Option position ${Math.round(cell.position * 100)}%`)
   if (cell.time !== null) parts.push(`${cell.time}s`)
   if (cell.question) parts.push(cell.question)

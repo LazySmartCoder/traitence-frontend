@@ -78,7 +78,7 @@ export function IQScaleHero({ iq }: { iq: Any }) {
             <span className="mb-2 text-sm text-muted-foreground">/ {Math.round(max)}</span>
           </div>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Traitence display scale derived from your weighted cognitive score. Your weighted score out of 100 remains a separate metric below.
+            This is your Traitence score — a friendly snapshot based on how you did on this set of questions. Your 0–100 score below shows the details.
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export function IQScaleHero({ iq }: { iq: Any }) {
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Your marker: {score.toFixed(1)}</span>
-            <span>{Math.round(min)}–{Math.round(max)} scale · not a standardized clinical IQ</span>
+            <span>{Math.round(min)}–{Math.round(max)} scale · a personal snapshot, not a clinical score</span>
           </div>
         </div>
       </div>
@@ -171,17 +171,17 @@ function InterpretationSection({ interpretation, domains }: { interpretation?: I
   return (
     <section className="flex flex-col gap-5" aria-labelledby="iq-interpretation-title">
       <div className="rounded-3xl bg-card p-6 md:p-8">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary"><BookOpen className="size-4" />Cognitive interpretation</div>
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary"><BookOpen className="size-4" />Your personal insights</div>
         <h2 id="iq-interpretation-title" className="mt-3 text-2xl font-semibold tracking-tight md:text-3xl">
-          {interpretation.report_title || "Your Cognitive Performance Profile"}
+          {interpretation.report_title || "Your Thinking Snapshot"}
         </h2>
         <p className="mt-4 text-pretty leading-relaxed text-foreground/90">{interpretation.executive_summary}</p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{interpretation.overall_interpretation}</p>
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-xl font-semibold tracking-tight">Domain interpretation</h3>
-        <p className="text-sm text-muted-foreground">Each domain is read on its own evidence, without turning one score into an overall ability label.</p>
+        <h3 className="text-xl font-semibold tracking-tight">A look at each skill area</h3>
+        <p className="text-sm text-muted-foreground">Each area is looked at on its own, based on how you did here — just a helpful snapshot, not a label.</p>
         <div className="grid gap-4 lg:grid-cols-2">
           {INTERPRETATION_DOMAINS.map(({ key }) => {
             const item = domainAnalysis[key]
@@ -193,9 +193,9 @@ function InterpretationSection({ interpretation, domains }: { interpretation?: I
                   {item.relative_position && <span className="text-xs font-medium uppercase tracking-[0.12em] text-primary">{item.relative_position}</span>}
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.interpretation}</p>
-                <StringList title="Evidence from this attempt" items={item.observed_strengths} />
-                <StringList title="Practice opportunities" items={item.development_opportunities} />
-                <StringList title="Interpretation limits" items={item.limitations} tone="muted" />
+                <StringList title="What stood out" items={item.observed_strengths} />
+                <StringList title="Ways to grow" items={item.development_opportunities} />
+                <StringList title="A small note" items={item.limitations} tone="muted" />
               </article>
             )
           })}
@@ -203,19 +203,19 @@ function InterpretationSection({ interpretation, domains }: { interpretation?: I
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <StringListCard title="Cognitive strengths" items={interpretation.cognitive_strengths} icon={TrendingUp} />
-        <StringListCard title="Development areas" items={interpretation.development_areas} icon={Lightbulb} />
+        <StringListCard title="What you're doing well" items={interpretation.cognitive_strengths} icon={TrendingUp} />
+        <StringListCard title="Room to grow" items={interpretation.development_areas} icon={Lightbulb} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <ProseCard title="Difficulty analysis" text={interpretation.difficulty_analysis} />
-        <ProseCard title="Memory analysis" text={interpretation.memory_analysis} />
-        <ProseCard title="Response-time analysis" text={interpretation.response_time_analysis} />
+        <ProseCard title="How difficulty felt" text={interpretation.difficulty_analysis} />
+        <ProseCard title="Your memory recall" text={interpretation.memory_analysis} />
+        <ProseCard title="A note on your pace" text={interpretation.response_time_analysis} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <StringListCard title="Personalised recommendations" items={interpretation.personalised_recommendations} icon={Lightbulb} />
-        <StringListCard title="Interpretation limitations" items={interpretation.interpretation_limitations} icon={Info} tone="muted" />
+        <StringListCard title="Friendly tips for you" items={interpretation.personalised_recommendations} icon={Lightbulb} />
+        <StringListCard title="A few gentle notes" items={interpretation.interpretation_limitations} icon={Info} tone="muted" />
       </div>
 
       {interpretation.closing_note && (
@@ -288,9 +288,9 @@ function Radar({ items }: { items: { label: string; score: number }[] }) {
 }
 
 function statusOf(q: Any) {
-  if (q.correct) return "correct"
-  if (q.user_answer === null || q.user_answer === undefined || q.user_answer === "") return "unanswered"
-  return "wrong"
+  if (q.correct) return "got-it"
+  if (q.user_answer === null || q.user_answer === undefined || q.user_answer === "") return "skipped"
+  return "good-try"
 }
 
 function QuestionReview({ q }: { q: Any }) {
@@ -305,11 +305,11 @@ function QuestionReview({ q }: { q: Any }) {
           <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground capitalize">{q.difficulty}</span>
         </div>
         <div className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-          st === "correct" && "bg-emerald-500/10 text-emerald-700",
-          st === "wrong" && "bg-red-500/10 text-red-700",
-          st === "unanswered" && "bg-amber-500/10 text-amber-700")}>
-          {st === "correct" ? <CheckCircle2 className="size-3.5" /> : st === "wrong" ? <XCircle className="size-3.5" /> : <MinusCircle className="size-3.5" />}
-          {st === "correct" ? "Correct" : st === "wrong" ? "Wrong" : "Not answered"}
+          st === "got-it" && "bg-emerald-500/10 text-emerald-700",
+          st === "good-try" && "bg-amber-500/10 text-amber-700",
+          st === "skipped" && "bg-muted text-muted-foreground")}>
+          {st === "got-it" ? <CheckCircle2 className="size-3.5" /> : st === "good-try" ? <XCircle className="size-3.5" /> : <MinusCircle className="size-3.5" />}
+          {st === "got-it" ? "You got it" : st === "good-try" ? "Good try" : "Skipped"}
         </div>
       </div>
 
@@ -323,18 +323,18 @@ function QuestionReview({ q }: { q: Any }) {
             return (
               <div key={i} className={cn("flex items-start gap-3 rounded-2xl border px-3 py-3 text-sm",
                 isCorrect && "border-emerald-500/40 bg-emerald-500/5",
-                isUser && !isCorrect && "border-red-500/40 bg-red-500/5",
+                isUser && !isCorrect && "border-amber-500/40 bg-amber-500/5",
                 !isCorrect && !(isUser && !isCorrect) && "border-border bg-background")}>
                 <span className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
-                  isCorrect ? "bg-emerald-500 text-white" : isUser ? "bg-red-500 text-white" : "bg-muted text-muted-foreground")}>
+                  isCorrect ? "bg-emerald-500 text-white" : isUser ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground")}>
                   {String.fromCharCode(65 + i)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="leading-relaxed">{opt}</div>
                   <div className="mt-1 flex gap-2 text-[11px]">
-                    {isCorrect && <span className="font-medium text-emerald-700">Correct answer</span>}
-                    {isUser && !isCorrect && <span className="font-medium text-red-700">Your answer</span>}
-                    {isUser && isCorrect && <span className="font-medium text-emerald-700">Your answer</span>}
+                    {isCorrect && <span className="font-medium text-emerald-700">Best answer</span>}
+                    {isUser && !isCorrect && <span className="font-medium text-amber-700">Your choice</span>}
+                    {isUser && isCorrect && <span className="font-medium text-emerald-700">Your choice</span>}
                   </div>
                 </div>
               </div>
@@ -345,27 +345,27 @@ function QuestionReview({ q }: { q: Any }) {
 
       {isMemory && (
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-sm"><div className="text-[11px] font-medium text-emerald-700">Correct sequence</div><div className="mt-1 font-semibold tracking-wider">{String(q.correct_answer ?? "")}</div></div>
-          <div className={cn("rounded-2xl border px-4 py-3 text-sm", st === "correct" ? "border-emerald-500/40 bg-emerald-500/5" : "border-red-500/40 bg-red-500/5")}><div className={cn("text-[11px] font-medium", st === "correct" ? "text-emerald-700" : "text-red-700")}>Your answer</div><div className="mt-1 font-semibold tracking-wider">{q.user_answer ? String(q.user_answer) : "Not answered"}</div></div>
+          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-sm"><div className="text-[11px] font-medium text-emerald-700">Target sequence</div><div className="mt-1 font-semibold tracking-wider">{String(q.correct_answer ?? "")}</div></div>
+          <div className={cn("rounded-2xl border px-4 py-3 text-sm", st === "got-it" ? "border-emerald-500/40 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5")}><div className={cn("text-[11px] font-medium", st === "got-it" ? "text-emerald-700" : "text-amber-700")}>What you entered</div><div className="mt-1 font-semibold tracking-wider">{q.user_answer ? String(q.user_answer) : "Skipped this one"}</div></div>
         </div>
       )}
 
-      {!isMemory && st !== "correct" && (
+      {!isMemory && st !== "got-it" && (
         <div className="mt-3 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Your answer: </span>
-          {q.user_answer ? String(q.user_answer) : <span className="italic">Not answered</span>}
+          <span className="font-medium text-foreground">Your choice: </span>
+          {q.user_answer ? String(q.user_answer) : <span className="italic">Skipped this one</span>}
         </div>
       )}
 
       <div className="mt-4 rounded-2xl bg-muted/50 p-4">
-        <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Solution</div>
-        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{q.explanation || "Explanation unavailable."}</p>
+        <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">How to approach it</div>
+        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{q.explanation || "We're preparing a friendly explanation for this one."}</p>
       </div>
     </article>
   )
 }
 
-export function IQResultsDashboard({ assessment, iq, interpretation }: { assessment: Assessment; iq: Any; interpretation?: IQInterpretation | null }) {
+export function IQResultsDashboard({ assessment, iq, interpretation, snapshot, identitySection }: { assessment: Assessment; iq: Any; interpretation?: IQInterpretation | null; snapshot?: string; identitySection?: any }) {
   const overall = iq?.overall || {}
   const domains = iq?.domains || {}
   const memory = iq?.memory || {}
@@ -381,27 +381,45 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
 
 
   const domainItems = [
-    { key: "numerical_reasoning", label: "Numerical", score: domains?.numerical_reasoning?.score ?? 0 },
-    { key: "logical_reasoning", label: "Logical", score: domains?.logical_reasoning?.score ?? 0 },
-    { key: "verbal_reasoning", label: "Verbal", score: domains?.verbal_reasoning?.score ?? 0 },
-    { key: "abstract_reasoning", label: "Abstract", score: domains?.abstract_reasoning?.score ?? 0 },
+    { key: "numerical_reasoning", label: "Numerical", score: Number(domains?.numerical_reasoning?.score ?? 0) },
+    { key: "logical_reasoning", label: "Logical", score: Number(domains?.logical_reasoning?.score ?? 0) },
+    { key: "verbal_reasoning", label: "Verbal", score: Number(domains?.verbal_reasoning?.score ?? 0) },
+    { key: "abstract_reasoning", label: "Abstract", score: Number(domains?.abstract_reasoning?.score ?? 0) },
+    { key: "memory_recall", label: "Memory recall", score: Number(domains?.memory_recall?.score ?? memory?.sequential_memory_score ?? 0) },
   ]
   const diff = accuracy?.difficulty_wise_accuracy || {}
 
   return (
     <div className="flex flex-col gap-8">
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat icon={Brain} label="Items answered" value={`${overall.answered ?? 0} / ${overall.total_questions ?? 0}`} sub={`${overall.answered_but_not_correct ?? 0} answered but not correct · ${overall.unanswered ?? 0} unanswered`} />
-        <Stat icon={Gauge} label="Weighted cognitive score" value={`${Number(overall.weighted_cognitive_score ?? 0).toFixed(1)} / 100`} sub={overall.score_basis || "Weighted by item difficulty (descriptive)"} />
-        <Stat icon={Target} label="Response accuracy" value={`${Number(accuracy.cognitive_accuracy_percent ?? 0).toFixed(1)}%`} sub={`${overall.cognitive_correct ?? 0} of ${overall.cognitive_questions ?? 0} cognitive correct`} />
-        <Stat icon={Clock} label="Avg. response time" value={timing.average_response_time_seconds != null ? `${Number(timing.average_response_time_seconds).toFixed(1)}s` : "N/A"} sub={timing.average_cognitive_response_time_seconds != null ? `${Number(timing.average_cognitive_response_time_seconds).toFixed(1)}s on cognitive items` : "Timing not captured"} />
-        <Stat icon={Zap} label="Cognitive efficiency" value={eff.efficiency_index != null ? `${Number(eff.efficiency_index).toFixed(1)} / 100` : "N/A"} sub={eff.correct_per_minute != null ? `${Number(eff.correct_per_minute).toFixed(2)} correct per min` : "Descriptive indicator"} />
+        <Stat icon={Brain} label="Questions you answered" value={`${overall.answered ?? 0} / ${overall.total_questions ?? 0}`} sub={`${overall.correct ?? 0} got right · ${overall.answered_but_not_correct ?? 0} to learn from · ${overall.unanswered ?? 0} skipped`} />
+        <Stat icon={Gauge} label="Your overall score" value={`${Number(overall.weighted_cognitive_score ?? 0).toFixed(1)} / 100`} sub="Based on your answers across thinking and memory questions" />
+        <Stat icon={Target} label="How many you got right" value={`${Number(accuracy.cognitive_accuracy_percent ?? 0).toFixed(1)}%`} sub={`${overall.cognitive_correct ?? 0} of ${overall.cognitive_questions ?? 0} thinking questions (memory counted separately)`} />
+        <Stat icon={Clock} label="Your pace" value={timing.average_response_time_seconds != null ? `${Number(timing.average_response_time_seconds).toFixed(1)}s` : "N/A"} sub={timing.average_cognitive_response_time_seconds != null ? `About ${Number(timing.average_cognitive_response_time_seconds).toFixed(1)}s per thinking question` : "Timing wasn’t recorded this time"} />
+        <Stat icon={Zap} label="Focus & flow" value={eff.efficiency_index != null ? `${Number(eff.efficiency_index).toFixed(1)} / 100` : "N/A"} sub={eff.correct_per_minute != null ? `${Number(eff.correct_per_minute).toFixed(2)} right answers per min (just a pace snapshot)` : "A gentle pace snapshot"} />
       </section>
 
+      {identitySection}
+
+      {snapshot ? (
+        <section className="rounded-3xl bg-card p-6 md:p-8" aria-labelledby="iq-snapshot-title">
+          <h2 id="iq-snapshot-title" className="text-2xl font-semibold tracking-tight">Profile snapshot</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-pretty leading-relaxed text-muted-foreground">
+            {snapshot
+              .split(/\n+/)
+              .map((line) => line.replace(/^[\s\-*•\d.]+/, "").trim())
+              .filter(Boolean)
+              .map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section className="rounded-3xl bg-card p-6">
-        <div className="flex items-center gap-2 text-sm font-medium text-primary"><Info className="size-4" />How the weighted score is calculated</div>
+        <div className="flex items-center gap-2 text-sm font-medium text-primary"><Info className="size-4" />How your score is worked out</div>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {overall.score_basis || "Weighted points earned on cognitive items divided by weighted points available."} Your score is {Number(overall.weighted_cognitive_score ?? 0).toFixed(1)} / 100. {accuracy.difficulty_accuracy_basis || "Difficulty accuracy uses correct answers divided by all items at that level; unanswered items are not correct."}
+          Your score is {Number(overall.weighted_cognitive_score ?? 0).toFixed(1)} out of 100, based on how you did across the thinking and memory-recall questions (harder questions count a little more). Memory recall is included as its own area, and you can earn partial credit when parts of a sequence are right. Skipped questions simply don’t add points — no penalty, just a chance to try them next time.
         </p>
       </section>
 
@@ -410,7 +428,7 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
       <section className="grid gap-6 lg:grid-cols-5">
         <div className="rounded-3xl bg-card p-6 lg:col-span-2">
           <h2 className="text-xl font-semibold tracking-tight">Reasoning profile</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Normalized domain scores (0-100).</p>
+          <p className="mt-1 text-sm text-muted-foreground">Normalized domain scores (0-100), including memory recall.</p>
           <div className="mt-4"><Radar items={domainItems} /></div>
         </div>
         <div className="rounded-3xl bg-card p-6 lg:col-span-3">
@@ -427,7 +445,7 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
           <div className="mt-5 flex flex-col gap-5">
             <Bar label="Problem-solving performance" value={Number(ps.score ?? 0)} tone="bg-foreground/80" />
             <Bar label="Cognitive consistency" value={Number(cons.score ?? 0)} tone="bg-primary/80" />
-            <p className="text-xs leading-relaxed text-muted-foreground">{cons.label || "Consistency is calculated from cross-domain accuracy spread."} Problem-solving is based on moderate/hard cognitive items.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{cons.label || "Consistency is calculated from cross-domain accuracy spread."} Problem-solving is based on moderate/hard items across domains (including memory recall).</p>
           </div>
         </div>
         <div className="rounded-3xl bg-card p-6">
@@ -437,7 +455,7 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
               <Bar key={lvl} label={`${lvl[0].toUpperCase()+lvl.slice(1)} (${diff?.[lvl]?.correct ?? 0}/${diff?.[lvl]?.total ?? 0})`} value={Number(diff?.[lvl]?.accuracy_percent ?? 0)} />
             ))}
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Unanswered questions are counted as not correct in accuracy/score calculations.</p>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Skipped questions just don’t add points — no penalty at all.</p>
         </div>
         <div className="rounded-3xl bg-card p-6">
           <h3 className="text-lg font-semibold tracking-tight">Memory performance</h3>
@@ -449,7 +467,7 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
             {(memory.exercises || []).map((ex: any, i: number) => (
               <div key={i} className="rounded-2xl border border-border p-3 text-sm">
                 <div className="flex items-center justify-between"><span className="font-medium">Recall exercise {i + 1}{ex.source_question ? ` · shown before Q${ex.source_question}` : ""}</span><span className={cn("text-xs", ex.exact_match ? "text-primary" : "text-muted-foreground")}>{ex.exact_match ? "Exact match" : "Partial / missed"}</span></div>
-                <div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3"><span>Characters in order: <span className="font-medium text-foreground">{ex.ordered_characters_retained ?? 0}/{ex.target_length ?? 0}</span></span><span>Correct positions: <span className="font-medium text-foreground">{ex.correct_positions ?? 0}/{ex.target_length ?? 0}</span></span><span>Retention: <span className="font-medium text-foreground">{ex.character_retention_percent}%</span> · Position: <span className="font-medium text-foreground">{ex.positional_accuracy_percent}%</span></span></div>
+                <div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3"><span>Characters in order: <span className="font-medium text-foreground">{ex.ordered_characters_retained ?? 0}/{ex.target_length ?? 0}</span></span><span>Positions that matched: <span className="font-medium text-foreground">{ex.correct_positions ?? 0}/{ex.target_length ?? 0}</span></span><span>Retention: <span className="font-medium text-foreground">{ex.character_retention_percent}%</span> · Position: <span className="font-medium text-foreground">{ex.positional_accuracy_percent}%</span></span></div>
               </div>
             ))}
           </div>
@@ -459,7 +477,7 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
 
       <section className="grid gap-6 md:grid-cols-2">
         <div className="rounded-3xl bg-card p-6">
-          <div className="flex items-center gap-2 text-sm font-medium text-primary"><TrendingUp className="size-4" /> Strongest cognitive dimensions</div>
+          <div className="flex items-center gap-2 text-sm font-medium text-primary"><TrendingUp className="size-4" /> Where you shined</div>
           <ul className="mt-4 flex flex-col gap-3">
             {strengths.map((s: any) => (
               <li key={s.domain} className="flex items-center justify-between rounded-2xl bg-background px-4 py-3"><span className="font-medium">{s.label}</span><span className="tabular-nums text-muted-foreground">{Number(s.score).toFixed(1)} / 100</span></li>
@@ -467,27 +485,27 @@ export function IQResultsDashboard({ assessment, iq, interpretation }: { assessm
           </ul>
         </div>
         <div className="rounded-3xl bg-card p-6">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground"><Zap className="size-4 text-primary" /> Areas for improvement</div>
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground"><Lightbulb className="size-4 text-primary" /> Room to grow</div>
           <ul className="mt-4 flex flex-col gap-3">
             {improvements.map((s: any) => (
               <li key={s.domain} className="flex items-center justify-between rounded-2xl bg-background px-4 py-3"><span className="font-medium">{s.label}</span><span className="tabular-nums text-muted-foreground">{Number(s.score).toFixed(1)} / 100</span></li>
             ))}
           </ul>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">These are descriptive performance areas from this item set, not diagnoses or fixed ability labels.</p>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">These are just areas from this attempt where a little practice could go a long way — not fixed labels.</p>
         </div>
       </section>
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-semibold tracking-tight">Question-by-question review</h2>
-          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">Every question with the concept, ordered solution steps, an answer check, and a takeaway you can reuse on similar items.</p>
+          <h2 className="text-2xl font-semibold tracking-tight">A closer look at each question</h2>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">A friendly walkthrough of every question — what it was asking, the best answer, and a simple approach you can reuse next time.</p>
         </div>
         <div className="flex flex-col gap-4">
           {perQuestion.map((q: any) => <QuestionReview key={q.number} q={q} />)}
         </div>
       </section>
 
-      <p className="text-xs leading-relaxed text-muted-foreground">{iq?.disclaimer || "Scores are deterministic weighted accuracy measures for this item bank. They are not standardized IQ scores, percentiles or clinical measures."}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{iq?.disclaimer || "This is a friendly snapshot of how you did on this set of questions — not a clinical score or a fixed measure of your abilities."}</p>
     </div>
   )
 }

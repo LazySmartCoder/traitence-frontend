@@ -48,32 +48,76 @@ const rise = {
   show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.1 + i * 0.08, type: "spring" as const, stiffness: 160, damping: 22 } }),
 }
 
-async function resolveWikiImage(name?: string | null, fallbackName?: string | null): Promise<string | null> {
-  const names = [name, fallbackName].map((value) => (value || "").trim()).filter(Boolean)
-  const titles: string[] = []
-  for (const key of names) {
-    if (!titles.includes(key)) titles.push(key)
-    if (key.toLowerCase().startsWith("the ")) {
-      const short = key.slice(4)
-      if (short && !titles.includes(short)) titles.push(short)
-    }
-  }
-  for (const title of titles) {
-    try {
-      const url =
-        "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
-        "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
-        `&titles=${encodeURIComponent(title)}`
-      const res = await fetch(url)
-      if (!res.ok) continue
-      const json = await res.json()
-      const src = json?.query?.pages?.[0]?.thumbnail?.source
-      if (typeof src === "string" && src) return src
-    } catch {
-      // try next candidate title
+const IQ_FALLBACK_ARCHETYPES: Record<string, { name: string; image_query: string }> = {
+  numerical_reasoning: { name: "The Numerist", image_query: "Mathematics" },
+  logical_reasoning: { name: "The Logician", image_query: "Logic" },
+  abstract_reasoning: { name: "The Pattern Weaver", image_query: "Pattern" },
+  verbal_reasoning: { name: "The Wordsmith", image_query: "Language" },
+  memory_recall: { name: "The Memory Architect", image_query: "Memory" },
+}
+
+const IQ_FALLBACK_FIGURES: Record<string, { name: string; role: string }> = {
+  numerical_reasoning: { name: "Srinivasa Ramanujan", role: "Mathematics" },
+  logical_reasoning: { name: "Alan Turing", role: "Logic & computing" },
+  abstract_reasoning: { name: "Leonardo da Vinci", role: "Art & invention" },
+  verbal_reasoning: { name: "Jane Austen", role: "Literature" },
+  memory_recall: { name: "Hermann Ebbinghaus", role: "Memory research" },
+}
+
+async function resolveWikiImage(candidates: (string | null | undefined)[]): Promise<string | null> {
+  const names = [...new Set(candidates.map((value) => (value || "").trim()).filter(Boolean))]
+  for (const name of names) {
+    const queries = [name]
+    if (name.toLowerCase().startsWith("the ")) queries.push(name.slice(4))
+    for (const query of queries) {
+      try {
+        const searchUrl =
+          "https://en.wikipedia.org/w/api.php?action=query&generator=search" +
+          "&gsrnamespace=0&gsrlimit=5&prop=pageimages&piprop=thumbnail" +
+          "&pithumbsize=500&pilicense=free&formatversion=2&format=json&origin=*" +
+          `&gsrsearch=${encodeURIComponent(query)}`
+        const res = await fetch(searchUrl)
+        if (res.ok) {
+          const json = await res.json()
+          const pages: any[] = json?.query?.pages ?? []
+          const src = [...pages]
+            .sort((a, b) => (a?.index ?? 999) - (b?.index ?? 999))
+            .find((page) => typeof page?.thumbnail?.source === "string")?.thumbnail?.source
+          if (typeof src === "string" && src) return src
+        }
+        const titleUrl =
+          "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
+          "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
+          `&titles=${encodeURIComponent(query)}`
+        const titleRes = await fetch(titleUrl)
+        if (!titleRes.ok) continue
+        const titleJson = await titleRes.json()
+        const titleSrc = titleJson?.query?.pages?.[0]?.thumbnail?.source
+        if (typeof titleSrc === "string" && titleSrc) return titleSrc
+      } catch {
+        // try the next query
+      }
     }
   }
   return null
+}
+
+function IdentityImage({ src, names, alt, seed, className }: { src?: string | null; names: (string | null | undefined)[]; alt: string; seed: number; className?: string }) {
+  const namesKey = names.map((value) => value?.trim() ?? "").join("\u0000")
+  const [resolved, setResolved] = useState<string | null>(src ?? null)
+  useEffect(() => {
+    let active = true
+    setResolved(src ?? null)
+    if (!src && namesKey.trim()) {
+      void resolveWikiImage(namesKey.split("\u0000").filter(Boolean)).then((url) => {
+        if (active && url) setResolved(url)
+      })
+    }
+    return () => {
+      active = false
+    }
+  }, [src, namesKey])
+  return <ArtImage src={resolved} alt={alt} seed={seed} className={className} />
 }
 
 function needsDetailedInsights(insights: unknown): boolean {
@@ -145,10 +189,8 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     }
   }, [code, hydrated, result])
 
-  const archetype = aiReport?.archetype ?? result?.archetype ?? null
-  const historical = aiReport?.historical_figure ?? result?.historical_figure ?? null
-  const [resolvedArchetypeImage, setResolvedArchetypeImage] = useState<string | null>(null)
-  const [resolvedHistoricalImage, setResolvedHistoricalImage] = useState<string | null>(null)
+  const rawArchetype = aiReport?.archetype ?? result?.archetype ?? null
+  const rawHistorical = aiReport?.historical_figure ?? result?.historical_figure ?? null
   const [rating, setRating] = useState(0)
   const [hoverRating, setHoverRating] = useState(0)
   const [ratingSaved, setRatingSaved] = useState(false)
@@ -174,27 +216,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     const t = setTimeout(() => setRatingModalOpen(true), 5000)
     return () => clearTimeout(t)
   }, [result?.reportId, ratingSaved])
-
-  useEffect(() => {
-    let active = true
-    if (archetype?.name && !archetype?.image_url) {
-      resolveWikiImage(archetype.image_query ?? archetype.name, archetype.name).then((url) => {
-        if (active) setResolvedArchetypeImage(url)
-      })
-    } else {
-      setResolvedArchetypeImage(null)
-    }
-    if (historical?.name && !historical?.image_url) {
-      resolveWikiImage(historical.name).then((url) => {
-        if (active) setResolvedHistoricalImage(url)
-      })
-    } else {
-      setResolvedHistoricalImage(null)
-    }
-    return () => {
-      active = false
-    }
-  }, [archetype?.id, archetype?.name, archetype?.image_url, archetype?.image_query, historical?.id, historical?.name, historical?.image_url])
 
   if (!hydrated) return <div className="min-h-[60vh]" aria-busy="true" />
 
@@ -242,15 +263,39 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const weightedScore = Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0)
   const ringValue = isIQ ? weightedScore : isCognitive ? result.overall : (top?.score ?? 0)
   const ringMax = 100
-  const ringLabel = isIQ ? "Weighted cognitive score / 100" : isCognitive ? `${result.correct?.right} of ${result.correct?.total} correct` : (top?.label ?? "Overall")
+  const ringLabel = isIQ ? "Your score / 100" : isCognitive ? `${result.correct?.right} of ${result.correct?.total} you got right` : (top?.label ?? "Overall")
 
   const baseSummary = isIQ
-    ? `Weighted cognitive score: ${weightedScore.toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} items, with ${result.iq?.overall?.correct ?? 0} correct and ${result.iq?.overall?.unanswered ?? 0} unanswered. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "\u2014")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "\u2014")}.`
+    ? `Your score: ${weightedScore.toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} questions — ${result.iq?.overall?.correct ?? 0} you got right, ${result.iq?.overall?.answered_but_not_correct ?? 0} to learn from, and ${result.iq?.overall?.unanswered ?? 0} skipped. A bright spot: ${(result.iq?.strengths?.[0]?.label || top?.label || "\u2014")}. Room to grow: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "\u2014")}.`
     : isCognitive
-    ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "\u2014"} (${bottom?.score ?? 0}) offers the most room to grow.`
+    ? `You got ${result.correct?.right} of ${result.correct?.total} questions right. Your brightest area was ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0}), and ${bottom?.label?.toLowerCase?.() ?? "\u2014"} (${bottom?.score ?? 0}) is a lovely area to keep practicing.`
     : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
   const summary = (aiReport?.summary as string | undefined) || baseSummary
   const shortDescription = (aiReport?.short_description as string | undefined) || ""
+
+  const fallbackKey = top?.key && IQ_FALLBACK_ARCHETYPES[top.key] ? top.key : "logical_reasoning"
+  const fallbackArchetype = IQ_FALLBACK_ARCHETYPES[fallbackKey]
+  const fallbackFigure = IQ_FALLBACK_FIGURES[fallbackKey]
+  const leadLabel = top?.label?.toLowerCase() ?? "reasoning"
+  const quietLabel = bottom?.label?.toLowerCase() ?? "your other areas"
+  const archetype = rawArchetype?.name ? rawArchetype : {
+    name: fallbackArchetype.name,
+    image_query: fallbackArchetype.image_query,
+    theme: "Architecture of thought",
+    tagline: "A mirror for this attempt, not a label",
+    guide_what: `A symbolic lens for the way you leaned on ${leadLabel} in this attempt.`,
+    guide_why: `${leadLabel} came through relatively strongly here (${Math.round(top?.score ?? 0)}), while ${quietLabel} was quieter. It is a snapshot of this attempt, not a fixed type.`,
+    guide_how: "Choose one real problem this week where you deliberately use this strength, then compare it with your domain scores.",
+    disclaimer: "A symbolic narrative based on this attempt; not a validated personality type or standardized IQ category.",
+  }
+  const historical = rawHistorical?.name ? rawHistorical : {
+    name: fallbackFigure.name,
+    role: fallbackFigure.role,
+    guide_what: `${fallbackFigure.name} is known for work in ${fallbackFigure.role.toLowerCase()}.`,
+    guide_why: `Your ${leadLabel} score was relatively higher here. Use ${fallbackFigure.name} as a spark of inspiration, not as a comparison or a claim of similarity.`,
+    guide_how: "Pick one small habit from this lens and try it out in something real this week.",
+    disclaimer: "Historical illustration only; not evidence of similarity, diagnosis, or endorsement.",
+  }
 
   const radarData = vizDims.map((dim) => ({
     label: dim.label,
@@ -352,7 +397,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <motion.article initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="viz-card group h-full overflow-hidden rounded-3xl bg-card">
           <div className="grid h-full gap-0 md:min-h-[420px] md:grid-cols-[minmax(0,240px)_1fr]">
             <div className="relative h-full min-h-[300px] overflow-hidden bg-[color:var(--module-soft)]">
-              <ArtImage src={archetype.image_url ?? resolvedArchetypeImage ?? archetype.image_path} alt={archetype.name || "Archetype"} seed={assessment.seed + 11} className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+              <IdentityImage src={archetype.image_url} names={[archetype.image_query, archetype.name]} alt={archetype.name || "Archetype"} seed={assessment.seed + 11} className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" />
               <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
             </div>
@@ -360,8 +405,20 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Your archetype{archetype.theme ? ` · ${archetype.theme}` : ""}</p>
               <h2 id="identity-title" className="text-3xl font-semibold tracking-tight">{archetype.name}</h2>
               {archetype.tagline ? <p className="text-base font-medium" style={{ color: viz.accent }}>{archetype.tagline}</p> : null}
-              <p className="leading-relaxed text-muted-foreground">{archetype.description}</p>
-              {archetype.relative_note ? <p className="rounded-2xl bg-background/70 p-4 text-sm leading-relaxed text-foreground/85"><span className="font-medium">Relative pattern: </span>{archetype.relative_note}</p> : null}
+              <div className="mt-1 flex flex-col gap-3">
+                <div className="rounded-2xl bg-background/70 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>What</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{archetype.guide_what || archetype.description}</p>
+                </div>
+                <div className="rounded-2xl bg-background/70 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>Why</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{archetype.guide_why || archetype.relative_note}</p>
+                </div>
+                <div className="rounded-2xl bg-background/70 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>How</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{archetype.guide_how || "Use this as a reflection prompt and compare it with your domain scores."}</p>
+                </div>
+              </div>
               <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{archetype.disclaimer || "A symbolic narrative based on this attempt; not a validated personality type."}</p>
             </div>
           </div>
@@ -371,16 +428,27 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <motion.article initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="viz-card group h-full overflow-hidden rounded-3xl bg-card">
           <div className="grid h-full gap-0 md:min-h-[420px] md:grid-cols-[minmax(0,240px)_1fr]">
             <div className="relative h-full min-h-[300px] overflow-hidden bg-[color:var(--module-soft)]">
-              <ArtImage src={historical.image_url ?? resolvedHistoricalImage ?? historical.image_path} alt={historical.name || "Historical figure"} seed={assessment.seed + 29} className="absolute inset-0 h-full w-full object-cover object-[50%_22%] grayscale-[12%] transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+              <IdentityImage src={historical.image_url} names={[historical.name]} alt={historical.name || "Historical figure"} seed={assessment.seed + 29} className="absolute inset-0 h-full w-full object-cover object-[50%_22%] grayscale-[12%] transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" />
               <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
             </div>
             <div className="flex h-full flex-col gap-3 p-6 md:p-7">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Historical lens{historical.role ? ` · ${historical.role}` : ""}</p>
               <h3 className="text-3xl font-semibold tracking-tight">{historical.name}</h3>
-              <p className="leading-relaxed text-muted-foreground">{historical.story}</p>
-              {historical.connection ? <p className="rounded-2xl bg-background/70 p-4 text-sm leading-relaxed text-foreground/85"><span className="font-medium">A reflective lens: </span>{historical.connection}</p> : null}
-              {historical.reflection ? <p className="text-sm leading-relaxed text-muted-foreground"><span className="font-medium text-foreground/80">Try this: </span>{historical.reflection}</p> : null}
+              <div className="mt-1 flex flex-col gap-3">
+                <div className="rounded-2xl bg-background/70 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>What</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{historical.guide_what || historical.story}</p>
+                </div>
+                <div className="rounded-2xl bg-background/70 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>Why</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{historical.guide_why || historical.connection}</p>
+                </div>
+                <div className="rounded-2xl bg-background/70 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>How</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{historical.guide_how || historical.reflection}</p>
+                </div>
+              </div>
               <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{historical.disclaimer || "Historical illustration only; not evidence of similarity, diagnosis, or endorsement."}</p>
             </div>
           </div>
@@ -395,6 +463,8 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       style={{ "--module-accent": viz.accent, "--module-soft": viz.soft } as CSSProperties}
     >
       {isIQ ? <IQScaleHero iq={result.iq} /> : null}
+
+
 
       <motion.section initial="hidden" animate="show" className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
@@ -417,7 +487,9 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         </div>
       </motion.section>
 
-      {shortDescription ? (
+      {!isIQ ? identitySection : null}
+
+      {!isIQ && shortDescription ? (
         <motion.section
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -425,14 +497,20 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
           aria-labelledby="snapshot-title"
         >
           <h2 id="snapshot-title" className="text-2xl font-semibold tracking-tight">Profile snapshot</h2>
-          <p className="mt-3 whitespace-pre-line text-pretty leading-relaxed text-muted-foreground">{shortDescription}</p>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-pretty leading-relaxed text-muted-foreground">
+            {shortDescription
+              .split(/\n+/)
+              .map((line) => line.replace(/^[\s\-*•\d.]+/, "").trim())
+              .filter(Boolean)
+              .map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+          </ul>
         </motion.section>
       ) : null}
 
-      {identitySection}
-
       {isIQ ? (
-        <IQResultsDashboard assessment={assessment} iq={result.iq} interpretation={aiReport?.interpretation} />
+        <IQResultsDashboard assessment={assessment} iq={result.iq} interpretation={aiReport?.interpretation} snapshot={shortDescription} identitySection={identitySection} />
       ) : (
         <>
           <section aria-labelledby="visual-title" className="flex flex-col gap-6">
@@ -476,8 +554,8 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
                   <h3 className="text-xl font-semibold tracking-tight">Question map</h3>
                   <p className="text-sm text-muted-foreground">
                     {objectiveResponses
-                      ? "One square per question. Solid colour marks a correct answer; muted marks incorrect or unanswered."
-                      : "One square per question. Colour reflects the option position you chose, not a clinical band."}
+                      ? "One square per question. Solid colour shows the ones you got right; softer colour shows the ones to revisit or skipped."
+                      : "One square per question. Colour reflects the option position you chose."}
                   </p>
                   <QuestionHeatmap cells={cells} accent={viz.accent} />
                 </div>

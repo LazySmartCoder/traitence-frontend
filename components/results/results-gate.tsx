@@ -337,14 +337,14 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     : Math.round(Number(top?.score ?? 0))
   const ringMax = 100
   const ringLabel = isIQ
-    ? "Weighted cognitive score / 100"
+    ? "Your score / 100"
     : isCognitive
-    ? `${result.correct.right} of ${result.correct.total} correct`
+    ? `${result.correct.right} of ${result.correct.total} you got right`
     : top?.label ?? "Overall"
   const baseSummary = isIQ
-    ? `Weighted cognitive score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} items, with ${result.iq?.overall?.correct ?? 0} correct and ${result.iq?.overall?.unanswered ?? 0} unanswered. Strongest area: ${(result.iq?.strengths?.[0]?.label || top?.label || "—")}. Main growth area: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "—")}.`
+    ? `Your score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} questions — ${result.iq?.overall?.correct ?? 0} you got right, ${result.iq?.overall?.answered_but_not_correct ?? 0} to learn from, and ${result.iq?.overall?.unanswered ?? 0} skipped. A bright spot: ${(result.iq?.strengths?.[0]?.label || top?.label || "—")}. Room to grow: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "—")}.`
     : isCognitive
-    ? `You answered ${result.correct?.right} of ${result.correct?.total} items correctly. Your strongest area was ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0}), while ${bottom?.label?.toLowerCase?.() ?? "—"} (${bottom?.score ?? 0}) offers the most room to grow.`
+    ? `You got ${result.correct?.right} of ${result.correct?.total} questions right. Your brightest area was ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0}), and ${bottom?.label?.toLowerCase?.() ?? "—"} (${bottom?.score ?? 0}) is a lovely area to keep practicing.`
     : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
   const summary =
     (typeof result?.report?.summary === "string" && result.report.summary) || baseSummary
