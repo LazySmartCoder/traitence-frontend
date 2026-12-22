@@ -49,10 +49,11 @@ export function IQScaleHero({ iq }: { iq: Any }) {
   if (!Number.isFinite(score)) return null
 
   const min = Number(traitenceIq.scale_min ?? 70)
-  const max = Number(traitenceIq.scale_max ?? 145)
-  const span = max > min ? max - min : 75
-  const position = Math.max(0, Math.min(100, ((score - min) / span) * 100))
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => min + span * ratio)
+  const marks = [0, 1, 2, 3, 4].map((i) => Math.round(min + i * 20))
+  const span = marks[marks.length - 1] - min || 80
+  const numericWidth = 80
+  const position = Math.max(0, Math.min(100, ((score - min) / span) * numericWidth))
+  const markLeft = (mark: number) => `${((mark - min) / span) * numericWidth}%`
 
   return (
     <motion.section
@@ -75,10 +76,9 @@ export function IQScaleHero({ iq }: { iq: Any }) {
             >
               {Math.round(score)}
             </motion.span>
-            <span className="mb-2 text-sm text-muted-foreground">/ {Math.round(max)}</span>
           </div>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-            This is your Traitence score — a friendly snapshot based on how you did on this set of questions. Your 0–100 score below shows the details.
+            This is your Traitence score - a friendly snapshot based on how you did on this set of questions. Your 0-100 score below shows the details.
           </p>
         </div>
 
@@ -86,17 +86,17 @@ export function IQScaleHero({ iq }: { iq: Any }) {
           <div
             className="relative h-3 rounded-full bg-muted"
             role="img"
-            aria-label={`${traitenceIq.name || "IQ by Traitence"} score ${score.toFixed(1)} on a scale from ${min} to ${max}`}
+            aria-label={`${traitenceIq.name || "IQ by Traitence"} score ${score.toFixed(1)} on a scale from ${Math.round(min)} upwards`}
           >
             <div
               className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary/60 via-primary to-accent"
               style={{ width: `${position}%` }}
             />
-            {ticks.map((tick) => (
+            {marks.map((mark) => (
               <span
-                key={tick}
+                key={mark}
                 className="absolute -bottom-1.5 h-2 w-0.5 rounded-full bg-muted-foreground/50"
-                style={{ left: `${Math.max(0, Math.min(100, ((tick - min) / span) * 100))}%` }}
+                style={{ left: markLeft(mark) }}
               />
             ))}
             <motion.div
@@ -106,14 +106,21 @@ export function IQScaleHero({ iq }: { iq: Any }) {
               transition={{ type: "spring", stiffness: 70, damping: 16, delay: 0.2 }}
             />
           </div>
-          <div className="relative mt-4 flex justify-between text-xs text-muted-foreground">
-            {ticks.map((tick) => (
-              <span key={tick} className="tabular-nums">{Math.round(tick)}</span>
+          <div className="relative mt-4 h-4 text-xs text-muted-foreground">
+            {marks.map((mark, i) => (
+              <span
+                key={mark}
+                className={cn("absolute tabular-nums", i === 0 ? "left-0" : "-translate-x-1/2")}
+                style={{ left: i === 0 ? undefined : markLeft(mark) }}
+              >
+                {mark}
+              </span>
             ))}
+            <span aria-label="and above" className="absolute right-0 text-sm leading-none">∞</span>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Your marker: {score.toFixed(1)}</span>
-            <span>{Math.round(min)}–{Math.round(max)} scale · a personal snapshot, not a clinical score</span>
+            <span>A personal snapshot, not a clinical score</span>
           </div>
         </div>
       </div>
@@ -293,6 +300,65 @@ function statusOf(q: Any) {
   return "good-try"
 }
 
+function memoryPositions(q: Any) {
+  const mem = q?.memory || {}
+  const target = String(mem.target || q?.correct_answer || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()
+  const response = String(mem.response || q?.user_answer || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()
+  const length = Math.max(target.length, response.length)
+  return Array.from({ length }, (_, i) => ({
+    position: i + 1,
+    target: target[i] ?? "",
+    entered: response[i] ?? "",
+    matched: Boolean(target[i] && target[i] === response[i]),
+  }))
+}
+
+function MemoryRecallReview({ q, st }: { q: Any; st: string }) {
+  const mem = q?.memory || {}
+  const cells = memoryPositions(q)
+  const matched = cells.filter((cell) => cell.matched).length
+  const shown = cells.map((cell) => cell.target).join("")
+  const entered = cells.map((cell) => cell.entered).join("")
+  const isNumber = /^\d+$/.test(shown)
+  const source = mem.source_question != null ? ` · shown before Q${mem.source_question}` : ""
+
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-sm">
+          <div className="text-[11px] font-medium text-emerald-700">{isNumber ? "Number" : "Figure"} shown to you · best answer{source}</div>
+          <div className="mt-1 font-semibold tracking-[0.3em]">{shown || "—"}</div>
+        </div>
+        <div className={cn("rounded-2xl border px-4 py-3 text-sm", st === "got-it" ? "border-emerald-500/40 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5")}>
+          <div className={cn("text-[11px] font-medium", st === "got-it" ? "text-emerald-700" : "text-amber-700")}>What you entered</div>
+          <div className="mt-1 font-semibold tracking-[0.3em]">{entered || "Skipped this one"}</div>
+        </div>
+      </div>
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">What was in each position</div>
+        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {cells.map((cell) => (
+            <div key={cell.position} className={cn("rounded-2xl border px-2 py-3 text-center", cell.matched ? "border-emerald-500/40 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5")}>
+              <div className="text-[10px] text-muted-foreground">Position {cell.position}</div>
+              <div className="mt-1 flex items-center justify-center gap-1 text-sm font-semibold tabular-nums">
+                <span>{cell.target || "—"}</span>
+                <span className="text-xs font-normal text-muted-foreground">→</span>
+                <span>{cell.entered || "—"}</span>
+              </div>
+              <div className={cn("mt-1 text-[10px] font-medium", cell.matched ? "text-emerald-700" : "text-amber-700")}>
+                {cell.matched ? "Matched" : "Different"}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        {matched} of {cells.length} positions matched · {mem.ordered_characters_retained ?? 0} characters kept in order · {mem.character_retention != null ? `${Number(mem.character_retention).toFixed(0)}%` : "N/A"} retention
+      </div>
+    </div>
+  )
+}
+
 function QuestionReview({ q }: { q: Any }) {
   const st = statusOf(q)
   const isMemory = q.domain === "memory_recall"
@@ -343,12 +409,7 @@ function QuestionReview({ q }: { q: Any }) {
         </div>
       )}
 
-      {isMemory && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-sm"><div className="text-[11px] font-medium text-emerald-700">Target sequence</div><div className="mt-1 font-semibold tracking-wider">{String(q.correct_answer ?? "")}</div></div>
-          <div className={cn("rounded-2xl border px-4 py-3 text-sm", st === "got-it" ? "border-emerald-500/40 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5")}><div className={cn("text-[11px] font-medium", st === "got-it" ? "text-emerald-700" : "text-amber-700")}>What you entered</div><div className="mt-1 font-semibold tracking-wider">{q.user_answer ? String(q.user_answer) : "Skipped this one"}</div></div>
-        </div>
-      )}
+      {isMemory && <MemoryRecallReview q={q} st={st} />}
 
       {!isMemory && st !== "got-it" && (
         <div className="mt-3 text-sm text-muted-foreground">
@@ -467,6 +528,14 @@ export function IQResultsDashboard({ assessment, iq, interpretation, snapshot, i
             {(memory.exercises || []).map((ex: any, i: number) => (
               <div key={i} className="rounded-2xl border border-border p-3 text-sm">
                 <div className="flex items-center justify-between"><span className="font-medium">Recall exercise {i + 1}{ex.source_question ? ` · shown before Q${ex.source_question}` : ""}</span><span className={cn("text-xs", ex.exact_match ? "text-primary" : "text-muted-foreground")}>{ex.exact_match ? "Exact match" : "Partial / missed"}</span></div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"><span className="text-muted-foreground">Shown:</span><span className="font-semibold tracking-[0.25em]">{String(ex.target ?? "") || "—"}</span><span className="text-muted-foreground">You entered:</span><span className="font-semibold tracking-[0.25em]">{String(ex.response ?? "") || "—"}</span></div>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {String(ex.target ?? "").split("").map((ch: string, j: number) => {
+                    const value = String(ex.response ?? "")[j] ?? ""
+                    const ok = Boolean(value && value === ch)
+                    return <span key={j} className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-medium", ok ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700")}>{j + 1}: {ch} → {value || "—"}</span>
+                  })}
+                </div>
                 <div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3"><span>Characters in order: <span className="font-medium text-foreground">{ex.ordered_characters_retained ?? 0}/{ex.target_length ?? 0}</span></span><span>Positions that matched: <span className="font-medium text-foreground">{ex.correct_positions ?? 0}/{ex.target_length ?? 0}</span></span><span>Retention: <span className="font-medium text-foreground">{ex.character_retention_percent}%</span> · Position: <span className="font-medium text-foreground">{ex.positional_accuracy_percent}%</span></span></div>
               </div>
             ))}

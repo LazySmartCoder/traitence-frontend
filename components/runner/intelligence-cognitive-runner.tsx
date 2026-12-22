@@ -198,6 +198,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         iq: json.result,
         report: json.report ?? null,
         reportId: json.report_id ?? null,
+        reportUid: json.report_uid ?? null,
         archetype: json.report?.archetype ?? null,
         historical_figure: json.report?.historical_figure ?? null,
         scoreId: json.score_id ?? null,

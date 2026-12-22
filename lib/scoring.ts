@@ -14,7 +14,9 @@ export interface AssessmentResult {
   slug: string
   completedAt: number
   overall: number
-  scoreId?: number
+  scoreId?: number | null
+  reportId?: number | null
+  reportUid?: string | null
   correct?: { right: number; total: number }
   dimensions: DimensionScore[]
   reflections: { question: string; answer: string }[]

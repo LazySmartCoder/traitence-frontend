@@ -18,6 +18,7 @@ export type CompletedReport = {
   overall_score: number | null
   completed_at: string | null
   report_id: number
+  report_uid?: string | null
   top_dimension: string | null
   short_description?: string | null
   archetype?: CompletedArchetype | null

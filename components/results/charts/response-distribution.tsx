@@ -33,9 +33,9 @@ export function ResponseDistribution({
           </>
         ) : (
           <>
-            <Legend color="var(--secondary)" label="Lower option" />
-            <Legend color={soft} label="Middle option" />
-            <Legend color={accent} label="Higher option" />
+            <Legend color="var(--secondary)" label="Low-key pick" />
+            <Legend color={soft} label="Middle pick" />
+            <Legend color={accent} label="All-in pick" />
           </>
         )}
       </div>
@@ -55,7 +55,7 @@ export function ResponseDistribution({
               </div>
               <div
                 className="flex h-3 overflow-hidden rounded-full bg-muted"
-                title={`Lower ${bucket.low}, middle ${bucket.mid}, higher ${bucket.high} of ${bucket.answered} answered`}
+                title={`Low-key ${bucket.low}, middle ${bucket.mid}, all-in ${bucket.high} of ${bucket.answered} answered`}
               >
                 <motion.span
                   style={{ backgroundColor: "var(--secondary)" }}

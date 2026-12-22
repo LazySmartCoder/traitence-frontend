@@ -1,6 +1,6 @@
 "use client"
 
-import { motion } from "motion/react"
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
 import { ArrowRight, Lightbulb, Printer, RotateCcw, Star } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState, type CSSProperties } from "react"
@@ -15,8 +15,8 @@ function ArtImage({ src, alt, seed, className }: { src?: string | null; alt: str
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { apiFetch } from "@/lib/api-client"
 import { moduleCodeForSlug } from "@/lib/module-codes"
+import { useReportDetail } from "@/lib/report-detail"
 import {
-  buildHeatCells,
   buildResponseBuckets,
   buildVizDimensions,
   vizConfigFor,
@@ -27,13 +27,12 @@ import type { DimensionScore } from "@/lib/scoring"
 import { clearProgress, saveResult, useHydrated, useResult, useResultHistory } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
-import { ScoreRing } from "./score-ring"
+import { formatTimingFigure, ScoreRing } from "./score-ring"
 import { TraitRadar } from "./trait-radar"
 import { IQResultsDashboard, IQScaleHero } from "./iq-results-dashboard"
 import { PreferenceQuestionReview } from "./preference-question-review"
 import { HorizontalBars } from "./charts/horizontal-bars"
-import { ResponseDistribution } from "./charts/response-distribution"
-import { QuestionHeatmap } from "./charts/question-heatmap"
+import { AnswerCoverage } from "./charts/answer-coverage"
 import { TraitSpectrum } from "./charts/trait-spectrum"
 import { ProgressChart } from "./charts/progress-chart"
 
@@ -102,6 +101,15 @@ async function resolveWikiImage(candidates: (string | null | undefined)[]): Prom
   return null
 }
 
+function friendNoteFallback(title: string, lead?: string, quiet?: string): string {
+  const leadText = lead?.trim().toLowerCase() || ""
+  const quietText = quiet?.trim().toLowerCase() || ""
+  const leadSentence = leadText ? leadText.charAt(0).toUpperCase() + leadText.slice(1) : ""
+  return leadText && quietText && leadText !== quietText
+    ? `Okay, real talk: you brought actual main-character energy to ${title}. ${leadSentence} was glowing, and even the low-key bits, like ${quietText}, had their own little groove. Nothing here says you're bad at anything — it just says you're a whole person with a very you way of showing up. I'm genuinely rooting for you. Keep that spark and go be great.`
+    : `Okay, real talk: you showed up for ${title} and made it your own. That alone is a vibe I respect. You answered honestly, kept your cool, and didn't try to perform for the page — and that's the kind of energy I'd keep. You've got this, genuinely.`
+}
+
 function IdentityImage({ src, names, alt, seed, className }: { src?: string | null; names: (string | null | undefined)[]; alt: string; seed: number; className?: string }) {
   const namesKey = names.map((value) => value?.trim() ?? "").join("\u0000")
   const [resolved, setResolved] = useState<string | null>(src ?? null)
@@ -135,13 +143,84 @@ function needsDetailedInsights(insights: unknown): boolean {
   })
 }
 
+function ScoreReveal({
+  isIQ,
+  value,
+  accent,
+  onDone,
+}: {
+  isIQ: boolean
+  value: number
+  accent: string
+  onDone: () => void
+}) {
+  const reduce = useReducedMotion()
+  const mv = useMotionValue(0)
+  const rounded = useTransform(mv, (v) => Math.round(v))
+  useEffect(() => {
+    const c = animate(mv, value, { duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.35 })
+    const t = setTimeout(onDone, 3000)
+    return () => {
+      c.stop()
+      clearTimeout(t)
+    }
+  }, [mv, onDone, value])
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-background px-6"
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      aria-label={isIQ ? `Your IQ result ${Math.round(value)}` : `Your score ${Math.round(value)} out of 100`}
+      role="status"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <motion.div
+          className="absolute left-1/2 top-1/2 size-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl md:size-[40rem]"
+          style={{ background: accent }}
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: reduce ? 0.12 : 0.18, scale: 1 }}
+          transition={{ duration: 1.2, ease: "easeOut" }}
+        />
+      </div>
+      <div className="relative flex flex-col items-center text-center">
+        <motion.p
+          className="text-[11px] font-semibold uppercase tracking-[0.28em] text-muted-foreground"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+        >
+          {isIQ ? "Your IQ by Traitence" : "Your score"}
+        </motion.p>
+        <div className="mt-5 flex items-baseline gap-2">
+          <motion.span className="text-8xl font-semibold tabular-nums tracking-tight md:text-9xl" style={{ color: isIQ ? undefined : accent }}>
+            {rounded}
+          </motion.span>
+          {!isIQ ? <span className="text-xl text-muted-foreground/70 md:text-2xl">/ 100</span> : null}
+        </div>
+        <motion.p
+          className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.9 }}
+        >
+          {isIQ ? "A snapshot of this attempt." : "A snapshot of this attempt across measured dimensions."}
+        </motion.p>
+      </div>
+    </motion.div>
+  )
+}
+
 export function ResultsView({ assessment }: { assessment: Assessment }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const hydrated = useHydrated()
-  const result = useResult(assessment.slug) as any
+  const storedResult = useResult(assessment.slug) as any
+  const detail = useReportDetail()
+  const result = detail ? detail.result : storedResult
   const aiReport = result?.report ?? null
   const localHistory = useResultHistory(assessment.slug) ?? []
   const [serverHistory, setServerHistory] = useState<HistoryPoint[] | null>(null)
+  const [revealDone, setRevealDone] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -241,9 +320,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const bottom = sorted[sorted.length - 1]
   const bipolarItems = vizDims.filter((dim) => dim.bipolar && (dim.poles.low || dim.poles.high))
   const buckets = buildResponseBuckets(perQuestion, vizDims)
-  const cells = buildHeatCells(perQuestion)
   const hasResponses = perQuestion.length > 0
-  const objectiveResponses = cells.some((cell) => cell.correct !== null)
 
   const localPoints: HistoryPoint[] = localHistory.map((snapshot) => ({
     completedAt: snapshot.completedAt,
@@ -264,13 +341,14 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const ringValue = isIQ ? weightedScore : isCognitive ? result.overall : (top?.score ?? 0)
   const ringMax = 100
   const ringLabel = isIQ ? "Your score / 100" : isCognitive ? `${result.correct?.right} of ${result.correct?.total} you got right` : (top?.label ?? "Overall")
+  const timingFigure = formatTimingFigure(
+    aiReport?.timing?.total_seconds ??
+      moduleResult?.timing?.total_seconds ??
+      result.iq?.timing?.total_response_time_seconds,
+  )
 
-  const baseSummary = isIQ
-    ? `Your score: ${weightedScore.toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} questions — ${result.iq?.overall?.correct ?? 0} you got right, ${result.iq?.overall?.answered_but_not_correct ?? 0} to learn from, and ${result.iq?.overall?.unanswered ?? 0} skipped. A bright spot: ${(result.iq?.strengths?.[0]?.label || top?.label || "\u2014")}. Room to grow: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "\u2014")}.`
-    : isCognitive
-    ? `You got ${result.correct?.right} of ${result.correct?.total} questions right. Your brightest area was ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0}), and ${bottom?.label?.toLowerCase?.() ?? "\u2014"} (${bottom?.score ?? 0}) is a lovely area to keep practicing.`
-    : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "\u2014"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
-  const summary = (aiReport?.summary as string | undefined) || baseSummary
+  const aiFriendNote = typeof aiReport?.friend_note === "string" ? aiReport.friend_note.trim() : ""
+  const summary = aiFriendNote || (isIQ ? friendNoteFallback(assessment.title, top?.label, bottom?.label) : "")
   const shortDescription = (aiReport?.short_description as string | undefined) || ""
 
   const fallbackKey = top?.key && IQ_FALLBACK_ARCHETYPES[top.key] ? top.key : "logical_reasoning"
@@ -457,14 +535,111 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     </section>
   ) : null
 
+  const revealValue = isIQ
+    ? Number(result.iq?.traitence_iq?.score ?? result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0)
+    : Math.max(0, Math.min(100, Number(result.overall ?? 0)))
+
   return (
     <div
       className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-16"
       style={{ "--module-accent": viz.accent, "--module-soft": viz.soft } as CSSProperties}
     >
+      <AnimatePresence>
+        {!revealDone ? <ScoreReveal isIQ={isIQ} value={revealValue} accent={viz.accent} onDone={() => setRevealDone(true)} /> : null}
+      </AnimatePresence>
       {isIQ ? <IQScaleHero iq={result.iq} /> : null}
 
-
+      {!isIQ ? (() => {
+        const score = Math.max(0, Math.min(100, Number(result.overall ?? 0)))
+        const ticks = [0, 25, 50, 75, 100]
+        return (
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-8"
+            aria-labelledby="score-hero-title"
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full opacity-20 blur-3xl" style={{ background: viz.accent }} />
+            <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-14">
+              <div className="shrink-0">
+                <p id="score-hero-title" className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Your score</p>
+                <div className="mt-3 flex items-baseline gap-2">
+                  <motion.span
+                    className="text-6xl font-semibold tabular-nums tracking-tight md:text-7xl"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.1 }}
+                  >
+                    {Math.round(score)}
+                  </motion.span>
+                  <span className="text-base text-muted-foreground/70">/ 100</span>
+                </div>
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                  {isCognitive
+                    ? `${result.correct?.right ?? 0} of ${result.correct?.total ?? 0} questions right — a snapshot of this attempt.`
+                    : "A snapshot across the dimensions measured in this assessment."}
+                </p>
+              </div>
+              <div className="w-full lg:max-w-2xl">
+                <div className="mb-3 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-muted-foreground/60">
+                  <span>0</span>
+                  <span>100</span>
+                </div>
+                <div
+                  className="relative h-2 rounded-full bg-foreground/[0.06]"
+                  role="img"
+                  aria-label={`Your score ${score.toFixed(0)} out of 100`}
+                >
+                  <motion.div
+                    className="absolute inset-y-0 left-0 rounded-full"
+                    style={{ background: `linear-gradient(90deg, ${viz.accent}99, ${viz.accent})`, boxShadow: `0 0 20px ${viz.accent}33` }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${score}%` }}
+                    transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.2 }}
+                  />
+                  {ticks.slice(1, -1).map((tick) => (
+                    <span
+                      key={tick}
+                      className="absolute top-1/2 size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-background/90"
+                      style={{ left: `${tick}%` }}
+                    />
+                  ))}
+                  <motion.div
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    initial={{ left: "0%", opacity: 0 }}
+                    animate={{ left: `${score}%`, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.25 }}
+                  >
+                    <div className="relative">
+                      <div className="absolute -inset-2 rounded-full opacity-20 blur-sm" style={{ background: viz.accent }} />
+                      <div className="relative size-4 rounded-full border-[3px] border-card shadow-[0_1px_8px_rgba(0,0,0,0.14)]" style={{ background: viz.accent }} />
+                    </div>
+                  </motion.div>
+                </div>
+                <div className="relative mt-3 flex justify-between px-0.5 text-[11px] tabular-nums text-muted-foreground/60">
+                  {ticks.map((tick) => <span key={tick}>{tick}</span>)}
+                </div>
+                {(top?.label || (bottom?.label && bottom.label !== top?.label)) ? (
+                  <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+                    {top?.label ? (
+                      <span className="inline-flex items-center gap-2">
+                        <span className="size-1.5 rounded-full" style={{ background: viz.accent }} />
+                        Leading area <span className="font-medium text-foreground">{top.label}</span>
+                      </span>
+                    ) : null}
+                    {bottom?.label && bottom.label !== top?.label ? (
+                      <span className="inline-flex items-center gap-2">
+                        <span className="size-1.5 rounded-full bg-muted-foreground/35" />
+                        Room to grow <span className="font-medium text-foreground">{bottom.label}</span>
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </motion.section>
+        )
+      })() : null}
 
       <motion.section initial="hidden" animate="show" className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
@@ -476,13 +651,21 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               {categoryLabel(assessment.category)} {"\u00B7"} Completed {new Date(result.completedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
             </motion.p>
             <motion.h1 variants={rise} custom={1} id="report-title" className="text-balance text-4xl font-semibold tracking-tight md:text-6xl">Your {assessment.title} report</motion.h1>
-            <motion.p variants={rise} custom={2} className="text-pretty text-lg leading-relaxed text-muted-foreground">{summary}</motion.p>
+            {summary ? (
+              <motion.p variants={rise} custom={2} className="text-pretty text-lg leading-relaxed text-muted-foreground">{summary}</motion.p>
+            ) : null}
             {aiReport?.timing_note && (
               <motion.p variants={rise} custom={3} className="text-pretty text-sm leading-relaxed text-muted-foreground/80">{aiReport.timing_note}</motion.p>
             )}
           </div>
           <motion.div variants={rise} custom={3} className="flex justify-center">
-            <ScoreRing value={ringValue} label={ringLabel} max={ringMax} />
+            <ScoreRing
+              value={ringValue}
+              label={ringLabel}
+              max={ringMax}
+              displayValue={timingFigure}
+              displayLabel={timingFigure ? "time taken" : undefined}
+            />
           </motion.div>
         </div>
       </motion.section>
@@ -542,23 +725,14 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
             {emphasis !== "spectrum" && bipolarItems.length ? spectrumCard : null}
 
             {hasResponses ? (
-              <div className="grid gap-5 lg:grid-cols-2">
-                <div className="viz-card flex flex-col gap-3 rounded-3xl bg-card p-6">
-                  <h3 className="text-xl font-semibold tracking-tight">Response distribution</h3>
+              <div className="viz-card flex flex-col gap-4 rounded-3xl bg-card p-6">
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-xl font-semibold tracking-tight">Your show-up map</h3>
                   <p className="text-sm text-muted-foreground">
-                    Where your chosen options fell within each dimension&apos;s option range.
+                    Like an attendance sheet for your attempt: it only counts how many questions you answered in each area. It is not about what you picked — a blank just means you skipped, never that you got something wrong.
                   </p>
-                  <ResponseDistribution buckets={buckets} accent={viz.accent} soft={viz.soft} objective={objectiveResponses} />
                 </div>
-                <div className="viz-card flex flex-col gap-3 rounded-3xl bg-card p-6">
-                  <h3 className="text-xl font-semibold tracking-tight">Question map</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {objectiveResponses
-                      ? "One square per question. Solid colour shows the ones you got right; softer colour shows the ones to revisit or skipped."
-                      : "One square per question. Colour reflects the option position you chose."}
-                  </p>
-                  <QuestionHeatmap cells={cells} accent={viz.accent} />
-                </div>
+                <AnswerCoverage buckets={buckets} accent={viz.accent} soft={viz.soft} />
               </div>
             ) : null}
 
@@ -570,12 +744,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               </div>
             ) : null}
           </section>
-
-          <PreferenceQuestionReview
-            insights={aiReport?.question_insights ?? []}
-            questions={result.questions ?? []}
-            answers={result.answers ?? {}}
-          />
 
           <section aria-labelledby="detail-title" className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
@@ -589,22 +757,11 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
                     x.domain === d.key ||
                     (x.label && normalizeDimensionKey(x.label) === normalizeDimensionKey(d.label)),
                 )
-                const fallbackText =
-                  d.band === "high"
-                    ? d.poles.high || `Your answers sit toward the higher end of ${d.label.toLowerCase()}.`
-                    : d.band === "low"
-                      ? d.poles.low || `Your answers sit toward the lower end of ${d.label.toLowerCase()}.`
-                      : `You sit in the middle range, drawing on both ends of ${d.label.toLowerCase()}.`
                 const meaning = aiDim?.meaning
-                const tendencies = aiDim?.behavioral_tendencies || aiDim?.interpretation || fallbackText
+                const tendencies = aiDim?.behavioral_tendencies
                 const blindSpots = aiDim?.potential_blind_spots
                 const implications = aiDim?.professional_personal_implications
-                const exercises =
-                  aiDim?.development_exercises ||
-                  aiDim?.action ||
-                  (d.orientation === "negative"
-                    ? `Name one recurring situation where ${d.label.toLowerCase()} appears, then write the transparent alternative you would use next time.`
-                    : `Choose one situation where ${d.label.toLowerCase()} matters and try a small, specific experiment this week.`)
+                const exercises = aiDim?.development_exercises
                 const exerciseLabel =
                   d.orientation === "negative"
                     ? "Management practices"
@@ -670,9 +827,9 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
                       <span className="relative flex size-9 items-center justify-center">
                         <MorphBlob seed={assessment.seed + i * 11} duration={6 + i} className="absolute inset-0 size-9" />
                       </span>
-                      <h3 className="text-lg font-semibold">{insight.title || insight.label}</h3>
+                      <h3 className="text-lg font-semibold">{insight.title}</h3>
                     </div>
-                    <p className="text-pretty leading-relaxed text-muted-foreground">{insight.insight || insight.interpretation}</p>
+                    <p className="text-pretty leading-relaxed text-muted-foreground">{insight.insight}</p>
                     {insight.action && (
                       <div className="mt-auto rounded-2xl bg-background p-4 text-sm leading-relaxed">
                         <span className="font-medium">Try next: </span>{insight.action}
@@ -683,6 +840,12 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               </div>
             </section>
           ) : null}
+
+          <PreferenceQuestionReview
+            insights={aiReport?.question_insights ?? []}
+            questions={result.questions ?? []}
+            answers={result.answers ?? {}}
+          />
         </>
       )}
 

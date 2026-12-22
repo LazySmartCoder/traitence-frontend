@@ -133,7 +133,7 @@ export default function IQPage() {
       </div>
 
       <header className="relative z-10 mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 pt-5">
-        <Link href="/assessments/logical-reasoning" className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground">
+        <Link href="/assessments/IQ" className="flex items-center gap-2 rounded-full bg-card/80 py-2 pl-2 pr-4 text-sm text-muted-foreground backdrop-blur transition-colors hover:text-foreground">
           <span className="flex size-7 items-center justify-center rounded-full bg-background"><X className="size-4" aria-hidden="true" /></span>
           Save & exit
         </Link>
@@ -174,7 +174,7 @@ export default function IQPage() {
               <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Responses recorded.</h1>
               <p className="text-muted-foreground">You answered {answeredCount} of {total} questions.</p>
               <div className="flex gap-3">
-                <Link href="/assessments/logical-reasoning" className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">Back to assessment <ArrowRight className="size-4" /></Link>
+                <Link href="/assessments/IQ" className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">Back to assessment <ArrowRight className="size-4" /></Link>
                 <button onClick={() => { setDone(false); setIndex(0); setAnswers({}); window.localStorage.removeItem(STORAGE_KEY); clearProgress(SLUG); setElapsed(0) }} className="rounded-full border border-border px-6 py-3 text-sm font-medium">Restart</button>
               </div>
             </motion.section>

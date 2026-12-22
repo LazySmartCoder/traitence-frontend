@@ -24,6 +24,7 @@ export type ProfileData = {
     overall_score: number | null
     completed_at: string | null
     report_id: number
+    report_uid?: string | null
     top_dimension?: string | null
     short_description?: string | null
     summary?: string | null
@@ -334,7 +335,9 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {user.completed.map((item, i) => {
               const module = MODULE_BY_CODE[item.module_id.toUpperCase()]
+              const code = module?.code ?? item.module_id
               const slug = module?.slug ?? item.module_id
+              const reportRef = item.report_uid || item.report_id
               const assessment = module ? assessments.find((a) => a.slug === module.slug) : undefined
               const archetype = item.archetype
               const historical = item.historical_figure
@@ -351,14 +354,14 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
               const desc = item.short_description || item.summary
               return (
                 <motion.li
-                  key={`${item.module_id}-${item.report_id}`}
+                  key={`${item.module_id}-${reportRef}`}
                   initial={{ opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.04 }}
                 >
                   <Link
-                    href={isPublic ? `/assessments/${slug}` : `/assessments/${slug}/results`}
+                    href={isPublic ? `/assessments/${code}` : `/assessments/${code}/results/${reportRef}`}
                     className="group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-muted/60"
                   >
                     <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[21/9]">
@@ -425,6 +428,9 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
                             "Date unavailable"
                           )}
                         </span>
+                        {!isPublic && (
+                          <span className="text-[10px] uppercase tracking-wide text-muted-foreground/70">Report {reportRef}</span>
+                        )}
                       </span>
                     </div>
                   </Link>

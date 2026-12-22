@@ -124,6 +124,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         moduleResult: json.result,
         report: json.report ?? null,
         reportId: json.report_id ?? null,
+        reportUid: json.report_uid ?? null,
         scoreId: json.score_id ?? null,
         questions: data?.questions ?? [],
         answers: finalAnswers,

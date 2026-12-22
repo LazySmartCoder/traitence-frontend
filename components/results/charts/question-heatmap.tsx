@@ -29,13 +29,13 @@ export function QuestionHeatmap({ cells, accent }: { cells: HeatCell[]; accent: 
           </>
         ) : (
           <>
-            <span>Lower option</span>
+            <span>Low-key pick</span>
             <span
               className="h-2 w-24 rounded-full"
               style={{ background: `linear-gradient(90deg, var(--muted), ${accent})` }}
               aria-hidden="true"
             />
-            <span>Higher option</span>
+            <span>All-in pick</span>
           </>
         )}
       </div>
@@ -84,7 +84,7 @@ function cellTitle(cell: HeatCell) {
   const parts = [`Q${cell.number}`, cell.label]
   if (cell.selected) parts.push(`Selected: ${cell.selected}`)
   if (cell.correct !== null) parts.push(cell.correct ? "Got it right" : "Good try")
-  else if (cell.position !== null) parts.push(`Option position ${Math.round(cell.position * 100)}%`)
+  else if (cell.position !== null) parts.push(`Pick leaning ${Math.round(cell.position * 100)}%`)
   if (cell.time !== null) parts.push(`${cell.time}s`)
   if (cell.question) parts.push(cell.question)
   return parts.join(" · ")

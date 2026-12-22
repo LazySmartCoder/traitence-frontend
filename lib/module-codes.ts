@@ -49,14 +49,9 @@ export function slugForCode(code: string): string | undefined {
 
 export function codeFromParam(param: string): ModuleCode | undefined {
   const up = param.toUpperCase();
-  if (MODULE_BY_CODE[up]) return up as ModuleCode;
-  return CODE_BY_SLUG[param];
+  return MODULE_BY_CODE[up] ? (up as ModuleCode) : undefined;
 }
 
 export function slugFromParam(param: string): string | undefined {
-  const up = param.toUpperCase();
-  if (SLUG_BY_CODE[up]) return SLUG_BY_CODE[up];
-  // allow legacy slug
-  if (CODE_BY_SLUG[param]) return param;
-  return undefined;
+  return SLUG_BY_CODE[param.toUpperCase()];
 }

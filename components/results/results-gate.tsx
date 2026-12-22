@@ -6,12 +6,13 @@ import Image from "next/image"
 import { useEffect, useState, type ReactNode } from "react"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { useAuth } from "@/lib/auth"
+import { useReportDetail } from "@/lib/report-detail"
 import { loadPaymentReceipt, useHydrated, useResult } from "@/lib/store"
 import { Checkout } from "@/components/checkout/checkout"
 import { SessionGate } from "@/components/auth/session-gate"
 import { MorphBlob } from "@/components/morph-blob"
 import { PreferenceQuestionReview } from "@/components/results/preference-question-review"
-import { ScoreRing } from "@/components/results/score-ring"
+import { formatTimingFigure, ScoreRing } from "@/components/results/score-ring"
 
 type GateStatus = "loading" | "allowed" | "locked"
 
@@ -294,11 +295,14 @@ function LockedReportCertificatePreview({
 export function ResultsGate({ assessment, children }: { assessment: Assessment; children: ReactNode }) {
   const hydrated = useHydrated()
   const { user, loading } = useAuth()
-  const result = useResult(assessment.slug) as any
+  const storedResult = useResult(assessment.slug) as any
+  const detail = useReportDetail()
+  const result = detail ? detail.result : storedResult
+  const detailLoading = detail?.loading ?? false
   const [status, setStatus] = useState<GateStatus>("loading")
 
   useEffect(() => {
-    if (!hydrated || loading) return
+    if (!hydrated || loading || detailLoading) return
 
     if (!result) {
       setStatus("allowed")
@@ -311,13 +315,23 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     }
 
     setStatus(user?.subscribed ? "allowed" : "locked")
-  }, [hydrated, loading, assessment.slug, result, user])
+  }, [hydrated, loading, detailLoading, assessment.slug, result, user])
 
-  if (!hydrated || loading || status === "loading") {
+  if (!hydrated || loading || detailLoading || status === "loading") {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
         Preparing your report...
+      </div>
+    )
+  }
+
+  if (detail?.error) {
+    return (
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-5 py-24 text-center">
+        <h1 className="text-3xl font-semibold tracking-tight">Report not available</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">{detail.error}</p>
+        <a href="/you" className="rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background">Back to your profile</a>
       </div>
     )
   }
@@ -341,6 +355,9 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     : isCognitive
     ? `${result.correct.right} of ${result.correct.total} you got right`
     : top?.label ?? "Overall"
+  const timingFigure = formatTimingFigure(
+    result?.report?.timing?.total_seconds ?? result?.iq?.timing?.total_response_time_seconds,
+  )
   const baseSummary = isIQ
     ? `Your score: ${Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0).toFixed(1)}/100. You answered ${result.iq?.overall?.answered ?? 0} of ${result.iq?.overall?.total_questions ?? 0} questions — ${result.iq?.overall?.correct ?? 0} you got right, ${result.iq?.overall?.answered_but_not_correct ?? 0} to learn from, and ${result.iq?.overall?.unanswered ?? 0} skipped. A bright spot: ${(result.iq?.strengths?.[0]?.label || top?.label || "—")}. Room to grow: ${(result.iq?.areas_for_improvement?.[0]?.label || bottom?.label || "—")}.`
     : isCognitive
@@ -373,7 +390,13 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
             ) : null}
           </div>
           <div className="flex justify-center">
-            <ScoreRing value={ringValue} label={ringLabel} max={ringMax} />
+            <ScoreRing
+              value={ringValue}
+              label={ringLabel}
+              max={ringMax}
+              displayValue={timingFigure}
+              displayLabel={timingFigure ? "time taken" : undefined}
+            />
           </div>
         </div>
       </section>
