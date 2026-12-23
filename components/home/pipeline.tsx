@@ -1,38 +1,72 @@
 "use client"
 
 import { motion, useScroll, useTransform } from "motion/react"
-import { useRef } from "react"
+import { useRef, type ReactNode } from "react"
 
-const STEPS = [
+type Step = {
+  id: string
+  line: ReactNode
+}
+
+const STEPS: Step[] = [
   {
     id: "mission",
-    line: "Self-discovery, made accessible to everyone.",
+    line: (
+      <>
+        <span className="text-primary">Self-discovery</span>, made accessible to everyone.
+      </>
+    ),
   },
   {
     id: "share",
-    line: "Your strengths, postable on LinkedIn and your r\u00e9sum\u00e9.",
+    line: (
+      <>
+        Your strengths, postable on <span className="text-primary">LinkedIn</span> and your{" "}
+        <span className="text-primary">r&eacute;sum&eacute;</span>.
+      </>
+    ),
   },
   {
     id: "assessments",
-    line: "20+ assessments. Five lenses into who you are.",
+    line: (
+      <>
+        <span className="text-primary">20+ assessments.</span> Five lenses into who you are.
+      </>
+    ),
   },
   {
     id: "fresh",
-    line: "Every time you take it, the questions change.",
+    line: (
+      <>
+        Every time you take it, the <span className="text-primary">questions change.</span>
+      </>
+    ),
   },
   {
     id: "ai",
-    line: "TraitenceAI helps you understand what your results mean.",
+    line: (
+      <>
+        <span className="text-primary">TraitenceAI</span> helps you understand what your results mean.
+      </>
+    ),
   },
   {
     id: "trust",
-    line: "Designed with clinical experts. Built for clarity.",
+    line: (
+      <>
+        Designed with <span className="text-primary">clinical experts</span>. Built for <span className="text-primary">clarity.</span>
+      </>
+    ),
   },
   {
     id: "ready",
-    line: "Click \u201cDecode\u201d at the top.",
+    line: (
+      <>
+        Click &ldquo;<span className="text-primary">Decode</span>&rdquo; at the top.
+      </>
+    ),
   },
-] as const
+]
 
 export function Pipeline() {
   return (
@@ -51,7 +85,7 @@ function DeckCard({
   index,
   total,
 }: {
-  step: (typeof STEPS)[number]
+  step: Step
   index: number
   total: number
 }) {
@@ -78,13 +112,7 @@ function DeckCard({
           {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </p>
         <h3 className="max-w-4xl text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
-          {step.id === "ready" ? (
-            <>
-              Click &ldquo;<span className="text-primary">Decode</span>&rdquo; at the top.
-            </>
-          ) : (
-            step.line
-          )}
+          {step.line}
         </h3>
         <motion.div
           style={{ opacity: overlayOpacity }}
