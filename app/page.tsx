@@ -4,6 +4,7 @@ import { AiSandbox } from "@/components/home/ai-sandbox"
 import { Hero } from "@/components/home/hero"
 import { HowItWorks } from "@/components/home/how-it-works"
 import { Mission } from "@/components/home/mission"
+import { Pipeline } from "@/components/home/pipeline"
 import { Testimonials } from "@/components/home/testimonials"
 import { WhyTrustUs } from "@/components/home/why-trust-us"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
@@ -60,6 +61,7 @@ export default function HomePage() {
       <SiteHeader />
       <main>
         <Hero />
+        <Pipeline />
         <Mission />
         <HowItWorks />
         <WhyTrustUs />
