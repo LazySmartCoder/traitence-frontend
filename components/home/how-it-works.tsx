@@ -25,10 +25,11 @@ export function HowItWorks() {
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <h2 id="lenses-title" className="max-w-xl text-balance text-4xl font-semibold tracking-tight md:text-5xl">
+            <span className="sr-only">Self-discovery assessments: </span>
             What each lens reveals about you.
           </h2>
           <p className="max-w-sm leading-relaxed text-background/70">
-            Five perspectives, each answering a different personal question — together, a clearer picture of you.
+            Five perspectives, each answering a different personal question �?" together, a clearer picture of you.
           </p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

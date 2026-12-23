@@ -135,6 +135,12 @@ const structuredData = {
         },
         {
           '@type': 'SiteNavigationElement',
+          name: 'Reviews',
+          url: `${SITE_URL}/reviews`,
+          description: 'What professionals say about Traitence.',
+        },
+        {
+          '@type': 'SiteNavigationElement',
           name: 'Creators',
           url: 'https://creators.traitence.me',
           description: 'Traitence for creators.',

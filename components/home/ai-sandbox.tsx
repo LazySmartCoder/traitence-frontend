@@ -284,7 +284,7 @@ function AiAvatar({ size = 24 }: { size?: number }) {
     >
       <Image
         src="/assets/Logo/TraitenceAI.png"
-        alt=""
+        alt="TraitenceAI logo"
         width={size}
         height={size}
         className="size-full object-cover"

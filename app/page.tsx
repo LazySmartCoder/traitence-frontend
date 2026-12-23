@@ -1,13 +1,15 @@
 import type { Metadata } from "next"
-import { CategoryStrip } from "@/components/home/category-strip"
-import { AiSandbox } from "@/components/home/ai-sandbox"
+import dynamic from "next/dynamic"
 import { Hero } from "@/components/home/hero"
-import { HowItWorks } from "@/components/home/how-it-works"
-import { Mission } from "@/components/home/mission"
-import { Pipeline } from "@/components/home/pipeline"
-import { Testimonials } from "@/components/home/testimonials"
-import { WhyTrustUs } from "@/components/home/why-trust-us"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
+
+const Pipeline = dynamic(() => import("@/components/home/pipeline").then((m) => m.Pipeline))
+const Mission = dynamic(() => import("@/components/home/mission").then((m) => m.Mission))
+const HowItWorks = dynamic(() => import("@/components/home/how-it-works").then((m) => m.HowItWorks))
+const WhyTrustUs = dynamic(() => import("@/components/home/why-trust-us").then((m) => m.WhyTrustUs))
+const Testimonials = dynamic(() => import("@/components/home/testimonials").then((m) => m.Testimonials))
+const CategoryStrip = dynamic(() => import("@/components/home/category-strip").then((m) => m.CategoryStrip))
+const AiSandbox = dynamic(() => import("@/components/home/ai-sandbox").then((m) => m.AiSandbox))
 
 export const metadata: Metadata = {
   title: { absolute: "Traitence | Decode Yourself" },

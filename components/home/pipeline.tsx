@@ -1,7 +1,8 @@
-"use client"
+﻿"use client"
 
 import { motion, useScroll, useTransform } from "motion/react"
-import { useRef, type ReactNode } from "react"
+import { useLenis } from "lenis/react"
+import { useEffect, useRef, type ReactNode } from "react"
 
 type Step = {
   id: string
@@ -69,9 +70,107 @@ const STEPS: Step[] = [
 ]
 
 export function Pipeline() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const lenis = useLenis()
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const cards = Array.from(container.querySelectorAll<HTMLElement>("[data-deck-card]"))
+    if (cards.length < 2) return
+
+    let lockedUntil = 0
+    let touchY: number | null = null
+
+    const getTops = () => cards.map((card) => card.offsetTop)
+    const stickyTop = () => (cards[0] ? parseFloat(getComputedStyle(cards[0]).top) || 0 : 0)
+
+    const activeIndex = () => {
+      const y = window.scrollY + stickyTop() + 2
+      const tops = getTops()
+      let idx = 0
+      for (let i = 0; i < tops.length; i++) {
+        if (y >= tops[i]) idx = i
+      }
+      const lastTop = tops[tops.length - 1]
+      if (window.scrollY >= lastTop - stickyTop() - 2) idx = tops.length - 1
+      return idx
+    }
+
+    const inSection = () => {
+      const tops = getTops()
+      if (!tops.length) return false
+      const y = window.scrollY
+      const start = tops[0] - stickyTop() - 8
+      const end = tops[tops.length - 1] - stickyTop() + 8
+      return y >= start && y < end
+    }
+
+    const scrollTo = (top: number, duration: number) => {
+      const maxY = document.documentElement.scrollHeight - window.innerHeight
+      const clamped = Math.min(maxY, Math.max(0, top))
+      if (lenis) lenis.scrollTo(clamped, { duration, lock: true, force: true })
+      else window.scrollTo({ top: clamped, behavior: "smooth" })
+    }
+
+    const step = (dir: 1 | -1) => {
+      const tops = getTops()
+      const idx = activeIndex()
+      const next = Math.min(tops.length - 1, Math.max(0, idx + dir))
+      if (next === idx) return false
+      scrollTo(tops[next] - stickyTop(), 0.75)
+      return true
+    }
+
+    const onWheel = (e: WheelEvent) => {
+      if (!inSection()) return
+      if (Math.abs(e.deltaY) < 10) return
+      e.preventDefault()
+      if (Date.now() < lockedUntil) return
+      const dir: 1 | -1 = e.deltaY > 0 ? 1 : -1
+      if (step(dir)) {
+        lockedUntil = Date.now() + 900
+        return
+      }
+      const tops = getTops()
+      lockedUntil = Date.now() + 500
+      scrollTo(
+        dir === 1
+          ? tops[tops.length - 1] - stickyTop() + window.innerHeight * 0.7
+          : tops[0] - stickyTop() - window.innerHeight * 0.7,
+        0.55,
+      )
+    }
+
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? null
+    }
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (touchY == null || !inSection()) return
+      const endY = e.changedTouches[0]?.clientY ?? touchY
+      const delta = touchY - endY
+      touchY = null
+      if (Math.abs(delta) < 28) return
+      if (Date.now() < lockedUntil) return
+      const dir: 1 | -1 = delta > 0 ? 1 : -1
+      if (step(dir)) lockedUntil = Date.now() + 900
+    }
+
+    window.addEventListener("wheel", onWheel, { passive: false })
+    window.addEventListener("touchstart", onTouchStart, { passive: true })
+    window.addEventListener("touchend", onTouchEnd, { passive: true })
+    return () => {
+      window.removeEventListener("wheel", onWheel)
+      window.removeEventListener("touchstart", onTouchStart)
+      window.removeEventListener("touchend", onTouchEnd)
+    }
+  }, [lenis])
+
   return (
     <section aria-label="Why Traitence" className="relative bg-muted/30">
-      <div className="mx-auto max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pb-12 md:pt-12">
+      <div ref={containerRef} className="mx-auto max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pb-12 md:pt-12">
         {STEPS.map((step, index) => (
           <DeckCard key={step.id} step={step} index={index} total={STEPS.length} />
         ))}
@@ -101,6 +200,7 @@ function DeckCard({
   return (
     <div
       ref={ref}
+      data-deck-card
       className="sticky top-16 flex h-[calc(100svh-4rem)] items-center py-3 md:py-5"
       style={{ zIndex: index + 1 }}
     >

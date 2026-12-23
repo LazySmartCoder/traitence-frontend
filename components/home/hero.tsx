@@ -1,8 +1,10 @@
 "use client"
 
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react"
+import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
-import { ParticleField } from "../particle-field"
+
+const ParticleField = dynamic(() => import("../particle-field").then((m) => m.ParticleField), { ssr: false })
 
 const WORDS = ["think", "feel", "decide", "connect", "grow"]
 
@@ -41,6 +43,7 @@ export function Hero() {
           ref={titleRef}
           className="text-balance pb-16 pt-32 text-[3.25rem] font-semibold leading-[1.02] tracking-tight sm:text-6xl md:py-10 md:text-7xl lg:text-8xl"
         >
+          <span className="sr-only">Traitence self-discovery: </span>
           <motion.span
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

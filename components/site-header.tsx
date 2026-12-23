@@ -168,7 +168,7 @@ export function SiteHeader() {
               <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-foreground/10">
                 <Image
                   src="/assets/Logo/TraitenceAI.png"
-                  alt=""
+                  alt="TraitenceAI logo"
                   width={44}
                   height={44}
                   className="size-full object-cover"
@@ -218,7 +218,7 @@ export function SiteHeader() {
                   <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent text-sm font-semibold text-accent-foreground">
                     {user.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={user.avatar} alt="" className="size-full object-cover" />
+                      <img src={user.avatar} alt={user.name ? `${user.name} profile photo` : "User profile photo"} className="size-full object-cover" />
                     ) : (
                       initials
                     )}
@@ -288,6 +288,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/courses" className="font-medium text-foreground underline-offset-4 hover:underline">
             Courses
+          </Link>
+          <Link href="/reviews" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Reviews
           </Link>
           <a
             href="https://creators.traitence.me"

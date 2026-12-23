@@ -187,7 +187,7 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
           <div className="relative flex items-center gap-4">
             <div className="relative shrink-0">
               {user.avatar ? (
-                <img src={user.avatar} alt="" className="size-16 rounded-full object-cover ring-2 ring-background/20" />
+                <img src={user.avatar} alt={user.name ? `${user.name} profile photo` : "Profile photo"} className="size-16 rounded-full object-cover ring-2 ring-background/20" />
               ) : (
                 <span className="flex size-16 items-center justify-center rounded-full bg-background/15 text-2xl font-semibold">
                   {(user.name || contactEmail || "?").slice(0, 1).toUpperCase()}

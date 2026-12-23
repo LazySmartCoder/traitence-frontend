@@ -674,7 +674,7 @@ function EmptyState({ onPick, reduce }: { onPick: (text: string) => void; reduce
       >
         <Image
           src="/assets/Logo/TraitenceAI.png"
-          alt=""
+          alt="TraitenceAI logo"
           width={56}
           height={56}
           className="size-full object-cover"

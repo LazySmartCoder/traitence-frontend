@@ -66,7 +66,7 @@ function ResonanceMarquee() {
                   <div className="relative aspect-[4/5]">
                     <Image
                       src={figure.src}
-                      alt={copy === 0 ? figure.name : ""}
+                      alt={copy === 0 ? `${figure.name}, ${figure.role} historical figure` : ""}
                       fill
                       sizes="(max-width: 768px) 9rem, 11rem"
                       className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
