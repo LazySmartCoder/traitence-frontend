@@ -3,11 +3,11 @@
 export const mentalStrength = [
   defineAssessment({
     slug: "resilience",
-    title: "Mental Resilience",
+    title: "How Mentally Unbreakable Are You?",
     category: "mental-strength",
     seed: 17,
-    tagline: "How you recover, adapt and keep going.",
-    description: "See how you bounce back, persevere and learn from adversity.",
+    tagline: "Discover how you respond to adversity, adapt to change, recover from failure and maintain psychological stability during difficult times.",
+    description: "Discover how you respond to adversity, adapt to change, recover from failure and maintain psychological stability during difficult times.",
     basis: "Based on the imported Traitence mental resilience item bank.",
     dimensions: [
       {
@@ -76,11 +76,11 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "growth-mindset",
-    title: "Character Assessment",
+    title: "Are You Built to Grow or Destined to Stay Average?",
     category: "mental-strength",
     seed: 18,
-    tagline: "The values and principles that guide your actions.",
-    description: "Reflect on integrity, accountability, fairness, courage and compassion.",
+    tagline: "Discover whether you approach challenges with a growth-oriented mindset, how you respond to failure and what you believe about your own potential.",
+    description: "Discover whether you approach challenges with a growth-oriented mindset, how you respond to failure and what you believe about your own potential.",
     basis: "Based on the imported Traitence character assessment item bank.",
     dimensions: [
       {
@@ -161,11 +161,11 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "focus-attention",
-    title: "Focus & Attention",
+    title: "Can You Control Your Attention in a Distracted World?",
     category: "mental-strength",
     seed: 19,
-    tagline: "How you hold attention and manage distractions.",
-    description: "Assess your sustained attention, distraction management and task organization.",
+    tagline: "Measure how effectively you concentrate, sustain attention, resist distractions and direct your mental resources.",
+    description: "Measure how effectively you concentrate, sustain attention, resist distractions and direct your mental resources.",
     basis: "Based on the imported Traitence focus & attention item bank.",
     dimensions: [
       {
@@ -234,11 +234,11 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "grit",
-    title: "Ambition & Motivation",
+    title: "Are You Hungry Enough to Succeed?",
     category: "mental-strength",
     seed: 20,
-    tagline: "What drives you and keeps you moving toward goals.",
-    description: "Understand your motivation, achievement drive and persistence.",
+    tagline: "Discover what fuels your ambitions, how strongly you pursue long-term goals and whether you have the persistence to turn aspirations into reality.",
+    description: "Discover what fuels your ambitions, how strongly you pursue long-term goals and whether you have the persistence to turn aspirations into reality.",
     basis: "Based on the imported Traitence ambition & motivation item bank.",
     dimensions: [
       {

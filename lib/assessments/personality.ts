@@ -3,11 +3,11 @@
 export const personality = [
   defineAssessment({
     slug: "big-five",
-    title: "Core Personality",
+    title: "Who Are You When Nobody Is Watching?",
     category: "personality",
     seed: 5,
-    tagline: "The five broad traits that shape how you show up.",
-    description: "Discover your levels of openness, conscientiousness, extraversion, agreeableness and emotional stability.",
+    tagline: "Discover the fundamental personality traits that influence your identity, relationships, reactions and everyday choices.",
+    description: "Discover the fundamental personality traits that influence your identity, relationships, reactions and everyday choices.",
     basis: "Based on the imported Traitence core personality item bank (Five-Factor model style).",
     dimensions: [
       {
@@ -101,11 +101,11 @@ export const personality = [
   }),
   defineAssessment({
     slug: "social-energy",
-    title: "Leadership Potential",
+    title: "Were You Born to Lead or Follow?",
     category: "personality",
     seed: 6,
-    tagline: "How you step up, guide and influence others.",
-    description: "Assess your initiative, strategic thinking, communication and team leadership.",
+    tagline: "Discover your natural leadership tendencies, ability to influence others, take responsibility and guide people towards a goal.",
+    description: "Discover your natural leadership tendencies, ability to influence others, take responsibility and guide people towards a goal.",
     basis: "Based on the imported Traitence leadership potential item bank.",
     dimensions: [
       {
@@ -186,11 +186,11 @@ export const personality = [
   }),
   defineAssessment({
     slug: "values-compass",
-    title: "Career & Life Orientation",
+    title: "Are You Living the Life You Were Built For?",
     category: "personality",
     seed: 7,
-    tagline: "What draws you at work and in life.",
-    description: "Explore your interests, work preferences and life priorities.",
+    tagline: "Discover what drives your professional and personal ambitions, which environments suit you and what gives your life direction.",
+    description: "Discover what drives your professional and personal ambitions, which environments suit you and what gives your life direction.",
     basis: "Based on the imported Traitence career & life orientation item bank.",
     dimensions: [
       {
@@ -295,11 +295,11 @@ export const personality = [
   }),
   defineAssessment({
     slug: "creative-style",
-    title: "Entrepreneurial Mindset",
+    title: "Do You Have a Billionaire's Mindset?",
     category: "personality",
     seed: 8,
-    tagline: "How you spot opportunities and make things happen.",
-    description: "Measure your opportunity-spotting, execution, risk-taking and resourcefulness.",
+    tagline: "Explore your entrepreneurial instincts, opportunity recognition, willingness to take calculated risks and ability to turn ideas into action.",
+    description: "Explore your entrepreneurial instincts, opportunity recognition, willingness to take calculated risks and ability to turn ideas into action.",
     basis: "Based on the imported Traitence entrepreneurial mindset item bank.",
     dimensions: [
       {

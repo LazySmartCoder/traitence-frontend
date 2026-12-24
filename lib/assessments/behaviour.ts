@@ -3,11 +3,11 @@
 export const behaviour = [
   defineAssessment({
     slug: "decision-making",
-    title: "Decision-Making",
+    title: "Do You Make Smart Decisions or Costly Mistakes?",
     category: "behaviour",
     seed: 13,
-    tagline: "How you weigh options and choose a path.",
-    description: "Understand your analytical judgment, risk sense and decisiveness.",
+    tagline: "Discover how you evaluate risks, process information, compare alternatives and make decisions under uncertainty.",
+    description: "Discover how you evaluate risks, process information, compare alternatives and make decisions under uncertainty.",
     basis: "Based on the imported Traitence decision-making item bank.",
     dimensions: [
       {
@@ -76,11 +76,11 @@ export const behaviour = [
   }),
   defineAssessment({
     slug: "communication-style",
-    title: "Behavioural Assessment",
+    title: "Are Your Actions Exposing Who You Really Are?",
     category: "behaviour",
     seed: 14,
-    tagline: "How your actions and habits show up day to day.",
-    description: "A look at your adaptability, action orientation, habits and consistency.",
+    tagline: "Uncover the behavioural patterns, everyday habits and recurring actions that reveal how you actually operate.",
+    description: "Uncover the behavioural patterns, everyday habits and recurring actions that reveal how you actually operate.",
     basis: "Based on the imported Traitence behavioural assessment item bank.",
     dimensions: [
       {
@@ -161,11 +161,11 @@ export const behaviour = [
   }),
   defineAssessment({
     slug: "habits-discipline",
-    title: "Discipline & Self-Control",
+    title: "Are You the Master of Your Mind or Its Slave?",
     category: "behaviour",
     seed: 15,
-    tagline: "How you follow through and manage impulses.",
-    description: "Measure your impulse control, routine consistency and commitment.",
+    tagline: "Test your ability to resist impulses, delay gratification, maintain discipline and stay committed when motivation disappears.",
+    description: "Test your ability to resist impulses, delay gratification, maintain discipline and stay committed when motivation disappears.",
     basis: "Based on the imported Traitence discipline & self-control item bank.",
     dimensions: [
       {
@@ -234,11 +234,11 @@ export const behaviour = [
   }),
   defineAssessment({
     slug: "conflict-style",
-    title: "Dark Personality",
+    title: "Is There a Dark Side to Your Personality?",
     category: "behaviour",
     seed: 16,
-    tagline: "Patterns that can strain trust and relationships.",
-    description: "Reflect on status-seeking, strategic interpersonal tendencies and callousness.",
+    tagline: "Explore personality tendencies associated with manipulation, entitlement, callousness and other socially aversive traits.",
+    description: "Explore personality tendencies associated with manipulation, entitlement, callousness and other socially aversive traits.",
     basis: "Based on the imported Traitence dark personality item bank (self-report).",
     dimensions: [
       {

@@ -3,7 +3,7 @@ import { AssessmentRunner } from "@/components/runner/assessment-runner"
 import { getAssessment } from "@/lib/assessments"
 
 export const metadata: Metadata = {
-  title: "Taking: Intelligence & Cognitive Ability",
+  title: "Taking: Are You Actually Intelligent?",
   robots: { index: false },
 }
 

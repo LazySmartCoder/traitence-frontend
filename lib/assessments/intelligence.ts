@@ -3,11 +3,11 @@ import { defineAssessment } from "./types"
 export const intelligence = [
   defineAssessment({
     slug: "logical-reasoning",
-    title: "Intelligence & Cognitive Ability",
+    title: "Are You Actually Intelligent?",
     category: "intelligence",
     seed: 1,
-    tagline: "Reason across patterns, rules and evidence.",
-    description: "Map how you reason through patterns, rules, numbers and language.",
+    tagline: "Discover how effectively you reason, recognise patterns, solve problems and draw conclusions from evidence.",
+    description: "Discover how effectively you reason, recognise patterns, solve problems and draw conclusions from evidence.",
     basis: "Based on the imported Traitence cognitive item bank (objective reasoning items).",
     minutes: 30,
     questionCount: 50,
@@ -91,11 +91,11 @@ export const intelligence = [
   }),
   defineAssessment({
     slug: "numerical-reasoning",
-    title: "Psychological Profile",
+    title: "What Is Really Going On Inside Your Head?",
     category: "intelligence",
     seed: 2,
-    tagline: "How you think, cope and relate to your inner world.",
-    description: "A profile of your thinking style, coping patterns and self-awareness.",
+    tagline: "Uncover the psychological patterns behind your thoughts, coping mechanisms, emotional tendencies and inner world.",
+    description: "Uncover the psychological patterns behind your thoughts, coping mechanisms, emotional tendencies and inner world.",
     basis: "Based on the imported Traitence psychological profile item bank.",
     dimensions: [
       {
@@ -200,11 +200,11 @@ export const intelligence = [
   }),
   defineAssessment({
     slug: "verbal-insight",
-    title: "Social Intelligence",
+    title: "Can You Read People Better Than They Read You?",
     category: "intelligence",
     seed: 3,
-    tagline: "How you read people, situations and social cues.",
-    description: "See how you navigate conversations, boundaries and social dynamics.",
+    tagline: "Find out how well you interpret social cues, understand people, navigate situations and adapt to social dynamics.",
+    description: "Find out how well you interpret social cues, understand people, navigate situations and adapt to social dynamics.",
     basis: "Based on the imported Traitence social intelligence item bank.",
     dimensions: [
       {
@@ -273,11 +273,11 @@ export const intelligence = [
   }),
   defineAssessment({
     slug: "pattern-spatial",
-    title: "Creative Intelligence",
+    title: "Is Your Mind Wired Differently?",
     category: "intelligence",
     seed: 4,
-    tagline: "How you generate, stretch and refine ideas.",
-    description: "Explore your curiosity, flexibility and creative problem-solving.",
+    tagline: "Explore your ability to think beyond conventional ideas, make unexpected connections and turn imagination into original solutions.",
+    description: "Explore your ability to think beyond conventional ideas, make unexpected connections and turn imagination into original solutions.",
     basis: "Based on the imported Traitence creative intelligence item bank.",
     dimensions: [
       {

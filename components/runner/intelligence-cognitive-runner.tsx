@@ -174,7 +174,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
         body: JSON.stringify({
           email,
           module_id: "IQ",
-          module_name: data?.title || "Intelligence & Cognitive Ability",
+          module_name: data?.title || "Are You Actually Intelligent?",
           answers: finalAnswers,
           response_times: finalTimes,
           questions: question_payload,

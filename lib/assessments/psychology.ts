@@ -3,11 +3,11 @@
 export const psychology = [
   defineAssessment({
     slug: "emotional-intelligence",
-    title: "Emotional Intelligence",
+    title: "Are You Emotionally Intelligent or Just Sensitive?",
     category: "psychology",
     seed: 9,
-    tagline: "How well you notice, understand and work with emotions.",
-    description: "Understand your emotional awareness, regulation, empathy and communication.",
+    tagline: "Discover how well you recognise emotions, understand emotional reactions, regulate your feelings and respond to the emotions of others.",
+    description: "Discover how well you recognise emotions, understand emotional reactions, regulate your feelings and respond to the emotions of others.",
     basis: "Based on the imported Traitence emotional intelligence item bank.",
     dimensions: [
       {
@@ -88,11 +88,11 @@ export const psychology = [
   }),
   defineAssessment({
     slug: "attachment-style",
-    title: "Relationship Intelligence",
+    title: "Why Do Your Relationships Turn Out the Way They Do?",
     category: "psychology",
     seed: 10,
-    tagline: "How you connect, trust and communicate in relationships.",
-    description: "Explore your patterns around security, openness, trust and boundaries.",
+    tagline: "Explore how you build trust, communicate, handle conflict, establish boundaries and maintain meaningful relationships.",
+    description: "Explore how you build trust, communicate, handle conflict, establish boundaries and maintain meaningful relationships.",
     basis: "Based on the imported Traitence relationship intelligence item bank.",
     dimensions: [
       {
@@ -173,11 +173,11 @@ export const psychology = [
   }),
   defineAssessment({
     slug: "stress-response",
-    title: "Stress Management",
+    title: "Do You Break Under Pressure?",
     category: "psychology",
     seed: 11,
-    tagline: "How you handle pressure and recover from it.",
-    description: "See how you manage pressure, cope and build recovery habits.",
+    tagline: "Find out how you respond to stressful situations, regulate pressure, manage difficult circumstances and recover from setbacks.",
+    description: "Find out how you respond to stressful situations, regulate pressure, manage difficult circumstances and recover from setbacks.",
     basis: "Based on the imported Traitence stress management item bank.",
     dimensions: [
       {
@@ -246,11 +246,11 @@ export const psychology = [
   }),
   defineAssessment({
     slug: "self-worth",
-    title: "Confidence & Self-Esteem",
+    title: "Do You Know Your Own Worth?",
     category: "psychology",
     seed: 12,
-    tagline: "How you see yourself and show up with confidence.",
-    description: "Assess your self-worth, self-efficacy, assertiveness and confidence under evaluation.",
+    tagline: "Examine your self-image, self-worth, confidence and the extent to which you trust your own abilities.",
+    description: "Examine your self-image, self-worth, confidence and the extent to which you trust your own abilities.",
     basis: "Based on the imported Traitence confidence & self-esteem item bank.",
     dimensions: [
       {

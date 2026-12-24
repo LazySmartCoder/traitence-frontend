@@ -138,7 +138,7 @@ export default function IQPage() {
           Save & exit
         </Link>
         <div className="flex items-center gap-3 text-sm">
-          <span className="hidden sm:inline text-muted-foreground">{data?.title || "Intelligence & Cognitive Ability"}</span>
+          <span className="hidden sm:inline text-muted-foreground">{data?.title || "Are You Actually Intelligent?"}</span>
         </div>
       </header>
 

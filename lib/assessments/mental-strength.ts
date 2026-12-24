@@ -3,12 +3,12 @@
 export const mentalStrength = [
   defineAssessment({
     slug: "resilience",
-    title: "Mental Resilience",
+    title: "How Mentally Unbreakable Are You?",
     category: "mental-strength",
     seed: 17,
-    tagline: "How you bend without breaking.",
+    tagline: "Discover how you respond to adversity, adapt to change, recover from failure and maintain psychological stability during difficult times.",
     description:
-      "Measure your bounce-back, realistic optimism, adaptability and sense of meaning â€” the pillars of psychological resilience.",
+      "Discover how you respond to adversity, adapt to change, recover from failure and maintain psychological stability during difficult times.",
     basis: "Informed by the Connorâ€“Davidson Resilience Scale and Brief Resilience Scale concepts.",
     dimensions: [
       {
@@ -59,12 +59,12 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "growth-mindset",
-    title: "Character Assessment",
+    title: "Are You Built to Grow or Destined to Stay Average?",
     category: "mental-strength",
     seed: 18,
-    tagline: "Your beliefs about learning, effort and ability.",
+    tagline: "Discover whether you approach challenges with a growth-oriented mindset, how you respond to failure and what you believe about your own potential.",
     description:
-      "Discover how strongly you believe abilities can grow â€” and how that shows up in challenges, feedback and setbacks.",
+      "Discover whether you approach challenges with a growth-oriented mindset, how you respond to failure and what you believe about your own potential.",
     basis: "Informed by Carol Dweck's implicit theories of intelligence research.",
     dimensions: [
       {
@@ -110,12 +110,12 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "focus-attention",
-    title: "Focus & Attention",
+    title: "Can You Control Your Attention in a Distracted World?",
     category: "mental-strength",
     seed: 19,
-    tagline: "How you direct and protect your attention.",
+    tagline: "Measure how effectively you concentrate, sustain attention, resist distractions and direct your mental resources.",
     description:
-      "Measure sustained focus, distraction resistance, access to flow and present-moment awareness in a world built to distract.",
+      "Measure how effectively you concentrate, sustain attention, resist distractions and direct your mental resources.",
     basis: "Informed by attentional-control research and Csikszentmihalyi's flow theory.",
     dimensions: [
       {
@@ -166,12 +166,12 @@ export const mentalStrength = [
   }),
   defineAssessment({
     slug: "grit",
-    title: "Ambition & Motivation",
+    title: "Are You Hungry Enough to Succeed?",
     category: "mental-strength",
     seed: 20,
-    tagline: "Passion and persistence for long-term goals.",
+    tagline: "Discover what fuels your ambitions, how strongly you pursue long-term goals and whether you have the persistence to turn aspirations into reality.",
     description:
-      "Explore the consistency of your interests, perseverance of effort, patience with slow progress and connection to purpose.",
+      "Discover what fuels your ambitions, how strongly you pursue long-term goals and whether you have the persistence to turn aspirations into reality.",
     basis: "Informed by Angela Duckworth's Grit Scale research.",
     dimensions: [
       {
