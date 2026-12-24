@@ -61,9 +61,9 @@ export function HowItWorks() {
         <div className="flex justify-center">
           <Link
             href="/assessments"
-            className="inline-flex items-center justify-center rounded-full bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-background/90"
+            className="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-background px-8 py-3.5 text-base font-semibold text-foreground shadow-[0_12px_30px_-12px_rgba(188,232,163,0.35)] ring-1 ring-primary/10 transition-all duration-200 hover:scale-[1.03] hover:bg-background/90 motion-reduce:transition-none motion-reduce:hover:scale-100 md:px-10 md:py-4 md:text-lg"
           >
-            Decode Yourself
+            Decode Myself
           </Link>
         </div>
       </div>

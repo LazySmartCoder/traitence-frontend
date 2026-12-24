@@ -2,11 +2,13 @@
 
 import { motion, useScroll, useTransform } from "motion/react"
 import { useLenis } from "lenis/react"
-import { useEffect, useRef, type ReactNode } from "react"
+import Link from "next/link"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 type Step = {
   id: string
   line: ReactNode
+  action?: ReactNode
 }
 
 const STEPS: Step[] = [
@@ -63,8 +65,16 @@ const STEPS: Step[] = [
     id: "ready",
     line: (
       <>
-        Click &ldquo;<span className="text-primary">Decode</span>&rdquo; at the top.
+        Now go <span className="text-primary">know yourself better.</span>
       </>
+    ),
+    action: (
+      <Link
+        href="/assessments"
+        className="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-accent px-8 py-3.5 text-base font-semibold text-foreground shadow-[0_12px_30px_-12px_rgba(36,75,55,0.5)] ring-1 ring-primary/10 transition-all duration-200 hover:scale-[1.03] hover:bg-accent/90 hover:shadow-[0_16px_34px_-12px_rgba(36,75,55,0.6)] motion-reduce:transition-none motion-reduce:hover:scale-100 md:px-10 md:py-4 md:text-lg"
+      >
+        Decode Myself
+      </Link>
     ),
   },
 ]
@@ -77,14 +87,18 @@ export function Pipeline() {
     const container = containerRef.current
     if (!container) return
 
-    const cards = Array.from(container.querySelectorAll<HTMLElement>("[data-deck-card]"))
-    if (cards.length < 2) return
-
     let lockedUntil = 0
-    let touchY: number | null = null
+    const finePointer = window.matchMedia("(pointer: fine)")
 
-    const getTops = () => cards.map((card) => card.offsetTop)
-    const stickyTop = () => (cards[0] ? parseFloat(getComputedStyle(cards[0]).top) || 0 : 0)
+    const getCards = () => Array.from(container.querySelectorAll<HTMLElement>("[data-deck-card]"))
+    const getTops = () => {
+      const base = container.getBoundingClientRect().top + window.scrollY
+      return getCards().map((card) => base + card.offsetTop)
+    }
+    const stickyTop = () => {
+      const first = getCards()[0]
+      return first ? parseFloat(getComputedStyle(first).top) || 0 : 0
+    }
 
     const activeIndex = () => {
       const y = window.scrollY + stickyTop() + 2
@@ -124,7 +138,7 @@ export function Pipeline() {
     }
 
     const onWheel = (e: WheelEvent) => {
-      if (!inSection()) return
+      if (!finePointer.matches || getCards().length < 2 || !inSection()) return
       if (Math.abs(e.deltaY) < 10) return
       e.preventDefault()
       if (Date.now() < lockedUntil) return
@@ -143,39 +157,51 @@ export function Pipeline() {
       )
     }
 
-    const onTouchStart = (e: TouchEvent) => {
-      touchY = e.touches[0]?.clientY ?? null
-    }
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (touchY == null || !inSection()) return
-      const endY = e.changedTouches[0]?.clientY ?? touchY
-      const delta = touchY - endY
-      touchY = null
-      if (Math.abs(delta) < 28) return
-      if (Date.now() < lockedUntil) return
-      const dir: 1 | -1 = delta > 0 ? 1 : -1
-      if (step(dir)) lockedUntil = Date.now() + 900
-    }
-
     window.addEventListener("wheel", onWheel, { passive: false })
-    window.addEventListener("touchstart", onTouchStart, { passive: true })
-    window.addEventListener("touchend", onTouchEnd, { passive: true })
     return () => {
       window.removeEventListener("wheel", onWheel)
-      window.removeEventListener("touchstart", onTouchStart)
-      window.removeEventListener("touchend", onTouchEnd)
     }
   }, [lenis])
 
   return (
     <section aria-label="Why Traitence" className="relative bg-muted/30">
-      <div ref={containerRef} className="mx-auto max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pb-12 md:pt-12">
+      <div ref={containerRef} className="relative mx-auto max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pb-12 md:pt-12">
         {STEPS.map((step, index) => (
           <DeckCard key={step.id} step={step} index={index} total={STEPS.length} />
         ))}
       </div>
     </section>
+  )
+}
+
+function useCoarsePointer() {
+  const [coarse, setCoarse] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)")
+    const update = () => setCoarse(mq.matches)
+    update()
+    mq.addEventListener("change", update)
+    return () => mq.removeEventListener("change", update)
+  }, [])
+
+  return coarse
+}
+
+const CARD_CLASSES =
+  "relative flex h-full w-full origin-top flex-col items-center justify-center overflow-hidden rounded-[2rem] border border-border/70 bg-card px-8 text-center shadow-[0_24px_70px_-24px_rgba(20,24,21,0.28)] md:rounded-[2.5rem] md:px-16"
+
+function DeckCardContent({ step, index, total }: { step: Step; index: number; total: number }) {
+  return (
+    <>
+      <p className="absolute left-6 top-6 font-mono text-xs font-medium tracking-[0.2em] text-muted-foreground/60 md:left-10 md:top-10 md:text-sm">
+        {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+      </p>
+      <h3 className="max-w-4xl text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+        {step.line}
+      </h3>
+      {step.action && <div className="relative mt-8">{step.action}</div>}
+    </>
   )
 }
 
@@ -188,6 +214,29 @@ function DeckCard({
   index: number
   total: number
 }) {
+  const coarse = useCoarsePointer()
+  return coarse ? (
+    <StaticDeckCard step={step} index={index} total={total} />
+  ) : (
+    <AnimatedDeckCard step={step} index={index} total={total} />
+  )
+}
+
+function StaticDeckCard({ step, index, total }: { step: Step; index: number; total: number }) {
+  return (
+    <div
+      data-deck-card
+      className="sticky top-16 flex h-[calc(100svh-4rem)] touch-pan-y items-center py-3 md:py-5"
+      style={{ zIndex: index + 1 }}
+    >
+      <article className={CARD_CLASSES}>
+        <DeckCardContent step={step} index={index} total={total} />
+      </article>
+    </div>
+  )
+}
+
+function AnimatedDeckCard({ step, index, total }: { step: Step; index: number; total: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -204,16 +253,8 @@ function DeckCard({
       className="sticky top-16 flex h-[calc(100svh-4rem)] items-center py-3 md:py-5"
       style={{ zIndex: index + 1 }}
     >
-      <motion.article
-        style={{ scale }}
-        className="relative flex h-full w-full origin-top flex-col items-center justify-center overflow-hidden rounded-[2rem] border border-border/70 bg-card px-8 text-center shadow-[0_24px_70px_-24px_rgba(20,24,21,0.28)] md:rounded-[2.5rem] md:px-16"
-      >
-        <p className="absolute left-6 top-6 font-mono text-xs font-medium tracking-[0.2em] text-muted-foreground/60 md:left-10 md:top-10 md:text-sm">
-          {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-        </p>
-        <h3 className="max-w-4xl text-balance text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
-          {step.line}
-        </h3>
+      <motion.article style={{ scale }} className={CARD_CLASSES}>
+        <DeckCardContent step={step} index={index} total={total} />
         <motion.div
           style={{ opacity: overlayOpacity }}
           className="pointer-events-none absolute inset-0 bg-foreground"
