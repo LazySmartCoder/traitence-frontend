@@ -35,7 +35,7 @@ export function Hero() {
         style={{ scale: fieldScale, opacity: fieldOpacity }}
         className="absolute inset-0 -z-10"
       >
-        <ParticleField count={340} formation={i} anchorRef={titleRef} />
+        <ParticleField count={240} formation={i} anchorRef={titleRef} />
       </motion.div>
 
       <motion.div style={{ y: contentY }} className="flex max-w-3xl flex-col items-center gap-6 text-center md:gap-7">

@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 
 type Particle = {
+  idx: number
   theta: number
   layer: number
   seed: number
@@ -98,8 +99,10 @@ export function ParticleField({
 
     const isSmall = window.innerWidth < 640
     const total = isSmall ? Math.round(count * 0.68) : count
+    const max = isSmall ? 34 : 40
 
-    const particles: Particle[] = Array.from({ length: total }, () => ({
+    const particles: Particle[] = Array.from({ length: total }, (_, idx) => ({
+      idx,
       theta: Math.random() * Math.PI * 2,
       layer: Math.sqrt(Math.random()) * 0.9 + 0.1,
       seed: Math.random(),
@@ -193,7 +196,7 @@ export function ParticleField({
         }
 
         for (const r of ripples) {
-          const age = t - r.start
+          const age = Math.max(0, t - r.start)
           const ring = age * 520
           const rdx = p.x - r.x
           const rdy = p.y - r.y
@@ -221,23 +224,37 @@ export function ParticleField({
 
       ctx.lineWidth = 0.6
       ctx.strokeStyle = primary
-      const max = isSmall ? 34 : 40
-      for (let i = 0; i < particles.length; i++) {
-        const a = particles[i]
-        for (let j = i + 1; j < particles.length; j++) {
-          const b = particles[j]
-          const dx = a.x - b.x
-          if (dx > max || dx < -max) continue
-          const dy = a.y - b.y
-          if (dy > max || dy < -max) continue
-          const d = Math.hypot(dx, dy)
-          if (d < max) {
-            ctx.globalAlpha = (1 - d / max) * 0.3 * Math.min(a.dim, b.dim)
-            ctx.beginPath()
-            ctx.moveTo(a.x, a.y)
-            ctx.lineTo(b.x, b.y)
-            ctx.stroke()
-            if (pulses.length < 14 && Math.random() < 0.0009) pulses.push({ a, b, start: t })
+      const grid = new Map<string, Particle[]>()
+      for (const p of particles) {
+        const key = `${Math.floor(p.x / max)},${Math.floor(p.y / max)}`
+        let cell = grid.get(key)
+        if (!cell) {
+          cell = []
+          grid.set(key, cell)
+        }
+        cell.push(p)
+      }
+      for (const a of particles) {
+        const cx = Math.floor(a.x / max)
+        const cy = Math.floor(a.y / max)
+        for (let ox = -1; ox <= 1; ox++) {
+          for (let oy = -1; oy <= 1; oy++) {
+            const cell = grid.get(`${cx + ox},${cy + oy}`)
+            if (!cell) continue
+            for (const b of cell) {
+              if (b.idx <= a.idx) continue
+              const dx = a.x - b.x
+              const dy = a.y - b.y
+              const d = Math.hypot(dx, dy)
+              if (d < max) {
+                ctx.globalAlpha = (1 - d / max) * 0.3 * Math.min(a.dim, b.dim)
+                ctx.beginPath()
+                ctx.moveTo(a.x, a.y)
+                ctx.lineTo(b.x, b.y)
+                ctx.stroke()
+                if (pulses.length < 14 && Math.random() < 0.0009) pulses.push({ a, b, start: t })
+              }
+            }
           }
         }
       }
@@ -280,11 +297,11 @@ export function ParticleField({
       ctx.lineWidth = 0.6
 
       for (const r of ripples) {
-        const age = (t - r.start) / 1.4
+        const age = Math.max(0, (t - r.start) / 1.4)
         ctx.globalAlpha = (1 - age) * 0.35
         ctx.strokeStyle = primary
         ctx.beginPath()
-        ctx.arc(r.x, r.y, age * 1.4 * 520, 0, Math.PI * 2)
+        ctx.arc(r.x, r.y, Math.max(0, age * 1.4 * 520), 0, Math.PI * 2)
         ctx.stroke()
       }
       ctx.globalAlpha = 1
@@ -333,7 +350,7 @@ export function ParticleField({
     const io = new IntersectionObserver(([entry]) => {
       running = entry.isIntersecting
       if (running && !reduce) start()
-    })
+    }, { threshold: 0.15 })
     io.observe(canvas)
     window.addEventListener("pointermove", onMove, { passive: true })
     window.addEventListener("pointerdown", onDown, { passive: true })
