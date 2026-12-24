@@ -12,9 +12,10 @@ interface LikertScaleProps {
   labelledBy?: string
   compact?: boolean
   labels?: string[]
+  showAllLabels?: boolean
 }
 
-export function LikertScale({ value, onChange, labelledBy, compact, labels }: LikertScaleProps) {
+export function LikertScale({ value, onChange, labelledBy, compact, labels, showAllLabels }: LikertScaleProps) {
   const options = labels && labels.length === 5 ? labels : LIKERT_LABELS
   const left = options[0]
   const right = options[options.length - 1]
@@ -23,13 +24,17 @@ export function LikertScale({ value, onChange, labelledBy, compact, labels }: Li
       <div
         role="radiogroup"
         aria-labelledby={labelledBy}
-        className={cn("flex items-center justify-between", compact ? "gap-2" : "gap-3 md:gap-6")}
+        className={cn(
+          showAllLabels
+            ? "grid w-full grid-cols-5 items-start gap-1 md:gap-3"
+            : cn("flex items-center justify-between", compact ? "gap-2" : "gap-3 md:gap-6"),
+        )}
       >
         {options.map((label, i) => {
           const v = i + 1
           const selected = value === v
           const side = v < 3 ? "dis" : v > 3 ? "agree" : "mid"
-          return (
+          const button = (
             <motion.button
               key={v}
               type="button"
@@ -83,24 +88,45 @@ export function LikertScale({ value, onChange, labelledBy, compact, labels }: Li
               </span>
             </motion.button>
           )
+          return showAllLabels ? (
+            <div key={v} className="flex flex-col items-center gap-2">
+              {button}
+              <span
+                className={cn(
+                  "text-pretty text-center text-[11px] leading-tight md:text-xs",
+                  selected ? "font-semibold text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {label}
+              </span>
+            </div>
+          ) : (
+            button
+          )
         })}
       </div>
-      <div className="flex justify-between text-xs font-medium text-muted-foreground md:text-sm">
-        <span>{left}</span>
-        <AnimatePresence mode="wait">
-          <motion.span
-            key={value ?? "none"}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="text-foreground"
-            aria-live="polite"
-          >
-            {value ? options[value - 1] : ""}
-          </motion.span>
-        </AnimatePresence>
-        <span>{right}</span>
-      </div>
+      {showAllLabels ? (
+        <span className="sr-only" aria-live="polite">
+          {value ? `Selected: ${options[value - 1]}` : ""}
+        </span>
+      ) : (
+        <div className="flex justify-between text-xs font-medium text-muted-foreground md:text-sm">
+          <span>{left}</span>
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={value ?? "none"}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="text-foreground"
+              aria-live="polite"
+            >
+              {value ? options[value - 1] : ""}
+            </motion.span>
+          </AnimatePresence>
+          <span>{right}</span>
+        </div>
+      )}
     </div>
   )
 }

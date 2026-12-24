@@ -1,4 +1,4 @@
-const local = "http://localhost:8000"
+const local = "https://traitence-backend.vercel.app/"
 
 // Single root variable for the backend endpoint. Change this env var only.
 const env = (process.env.NEXT_PUBLIC_BACKEND_URL || "").trim().replace(/\/+$/, "")

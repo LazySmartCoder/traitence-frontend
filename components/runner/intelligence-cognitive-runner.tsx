@@ -75,6 +75,8 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
   const [submitting, setSubmitting] = useState(false)
   const [submitErr, setSubmitErr] = useState<string | null>(null)
   const enteredAt = useRef<number>(Date.now())
+  const advancingRef = useRef(false)
+  const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => {
     let mounted = true
@@ -138,7 +140,9 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     return () => clearInterval(t)
   }, [phase, stimLeft])
 
+  useEffect(() => () => clearTimeout(advanceTimer.current), [])
   useEffect(() => {
+    advancingRef.current = false
     const raw = answers[q?.number ?? -1] ?? ""
     setInput(normalizeRecallInput(raw, getRecallSpec(q, data?.questions ?? [])))
     enteredAt.current = Date.now()
@@ -149,11 +153,6 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
   const recordTime = (num: number) => {
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
     setTimes((prev) => ({ ...prev, [num]: Math.round(((prev[num] || 0) + delta) * 10) / 10 }))
-  }
-
-  const commit = (val: string) => {
-    if (!q) return
-    setAnswers((a) => ({ ...a, [q.number]: val }))
   }
 
   const finish = async (finalAnswers: Record<number, string>, finalTimes: Record<number, number>) => {
@@ -210,27 +209,36 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
       clearProgress(slug)
       router.replace(`/assessments/${code}/results`)
     } catch (e: any) {
+      advancingRef.current = false
+      clearTimeout(advanceTimer.current)
       setSubmitErr(e.message || "Could not submit assessment")
       setSubmitting(false)
     }
   }
 
-  const goNext = useCallback(() => {
-    if (!q || submitting) return
-    const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
+  const advance = useCallback((selectedVal?: string) => {
+    if (!q || submitting || phase !== "question" || advancingRef.current) return
+    advancingRef.current = true
+    const val = selectedVal ?? (q.options?.length ? (answers[q.number] ?? "") : input.trim())
     const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
-    if (val) commit(val)
+    if (val) setAnswers(nextAnswers)
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
     const nextTimes = { ...times, [q.number]: Math.round(((times[q.number] || 0) + delta) * 10) / 10 }
     setTimes(nextTimes)
-    if (index + 1 >= total) {
-      void finish(nextAnswers, nextTimes)
-      return
-    }
-    setIndex((i) => i + 1)
-  }, [q, submitting, answers, input, times, index, total, finish])
+    advanceTimer.current = setTimeout(() => {
+      if (index + 1 >= total) {
+        void finish(nextAnswers, nextTimes)
+        return
+      }
+      setIndex((i) => i + 1)
+    }, 280)
+  }, [q, submitting, phase, answers, input, times, index, total, finish])
+  const goNext = useCallback(() => advance(), [advance])
   const goBack = useCallback(() => {
-    if (q) recordTime(q.number)
+    const wasAdvancing = advancingRef.current
+    clearTimeout(advanceTimer.current)
+    advancingRef.current = false
+    if (q && !wasAdvancing) recordTime(q.number)
     setIndex((i) => Math.max(0, i - 1))
   }, [q])
 
@@ -251,9 +259,9 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
 
       if (q.options?.length && e.key.length === 1) {
         const n = Number.parseInt(e.key, 10)
-        if (!Number.isNaN(n) && n >= 1 && n <= q.options.length) commit(q.options[n - 1])
+        if (!Number.isNaN(n) && n >= 1 && n <= q.options.length) { advance(q.options[n - 1]); return }
         const letter = e.key.toUpperCase().charCodeAt(0) - 65
-        if (letter >= 0 && letter < q.options.length) commit(q.options[letter])
+        if (letter >= 0 && letter < q.options.length) { advance(q.options[letter]); return }
       }
 
       if ((e.key === "Enter" || e.key === "ArrowRight") && currentAnswered) {
@@ -268,7 +276,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
 
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack])
+  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack, advance])
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background">
@@ -339,7 +347,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
                     const label = String.fromCharCode(65 + i)
                     const isSel = answers[q.number] === opt
                     return (
-                      <button key={i} type="button" role="radio" aria-checked={isSel} onClick={() => { commit(opt); }}
+                      <button key={i} type="button" role="radio" aria-checked={isSel} onClick={() => advance(opt)}
                         className={cn("group relative flex min-h-14 items-center gap-4 rounded-2xl border p-4 text-left transition-colors", isSel ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground/30")}>
                         <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold", isSel ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground")}>
                           {isSel ? <Check className="size-4" /> : label}
@@ -385,10 +393,10 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
           {submitting
             ? "Saving your responses..."
             : q?.options?.length
-              ? "Press 1-9 or A-F to answer · Enter/→ to continue · ← back"
+              ? "Press 1-9 or A-F to answer · advances automatically · ← back"
               : "Type your answer · Enter to continue · ← back"}
         </p>
-        {!loading && !err && phase !== "memorize" && (
+        {!loading && !err && phase !== "memorize" && !q?.options?.length && (
           <button type="button" onClick={goNext} disabled={!currentAnswered || submitting} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
             {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
           </button>

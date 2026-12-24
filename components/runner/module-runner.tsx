@@ -12,6 +12,7 @@ import { API_BASE_URL } from "@/lib/api-config"
 import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
 import { AssessmentBreak } from "./assessment-break"
+import { LikertScale } from "./likert-scale"
 
 type Q = {
   number: number
@@ -25,6 +26,24 @@ type BankResponse = { module: string; title: string; duration_minutes: number | 
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"]
 const BREAK_AFTER = 15
+const MAX_SCALE_OPTIONS = 5
+
+function sharedOptionScale(questions: Q[]): Map<string, string[]> {
+  const counts = new Map<string, number>()
+  const visible = new Map<string, string[]>()
+  for (const item of questions) {
+    const opts = (item.options || []).slice(0, MAX_SCALE_OPTIONS)
+    if (opts.length !== MAX_SCALE_OPTIONS) continue
+    const key = opts.join("\u0000")
+    counts.set(key, (counts.get(key) || 0) + 1)
+    if (!visible.has(key)) visible.set(key, opts)
+  }
+  const shared = new Map<string, string[]>()
+  for (const [key, count] of counts) {
+    if (count >= 2) shared.set(key, visible.get(key)!)
+  }
+  return shared
+}
 
 export function ModuleRunner({ code, name, slug }: { code: string; name: string; slug: string }) {
   const router = useRouter()
@@ -45,6 +64,8 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
   const [phase, setPhase] = useState<"questions" | "break">("questions")
   const [breakDone, setBreakDone] = useState(false)
   const enteredAt = useRef<number>(Date.now())
+  const advancingRef = useRef(false)
+  const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => {
     let mounted = true
@@ -84,6 +105,14 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
 
   const q = data?.questions[index]
   const total = data?.questions.length ?? 0
+  const sharedScales = useMemo(() => sharedOptionScale(data?.questions || []), [data])
+  const scaleOptions = useMemo(() => {
+    if (!q) return null
+    const opts = (q.options || []).slice(0, MAX_SCALE_OPTIONS)
+    if (opts.length !== MAX_SCALE_OPTIONS) return null
+    return sharedScales.get(opts.join("\u0000")) ?? null
+  }, [q, sharedScales])
+  const scaleValue = scaleOptions ? scaleOptions.indexOf(answers[q?.number ?? -1] ?? "") + 1 || undefined : undefined
 
   useEffect(() => {
     if (!data || submitting) return
@@ -92,10 +121,10 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     saveProgress(slug, { answers: answers as any, index, updatedAt: Date.now() })
   }, [answers, index, times, data, submitting, slug, storageKey, timeKey])
 
-  useEffect(() => { setInput(answers[q?.number ?? -1] ?? ""); enteredAt.current = Date.now() }, [q?.number])
+  useEffect(() => () => clearTimeout(advanceTimer.current), [])
+  useEffect(() => { advancingRef.current = false; setInput(answers[q?.number ?? -1] ?? ""); enteredAt.current = Date.now() }, [q?.number])
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers])
-  const commit = (val: string) => { if (q) setAnswers((a) => ({ ...a, [q.number]: val })) }
   const recordTime = (num: number) => {
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
     setTimes((prev) => ({ ...prev, [num]: Math.round(((prev[num] || 0) + delta) * 10) / 10 }))
@@ -135,31 +164,46 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
       await refresh()
       router.replace(`/assessments/${code}/results`)
     } catch (e: any) {
+      advancingRef.current = false
+      clearTimeout(advanceTimer.current)
       setSubmitErr(e.message || "Could not submit assessment")
       setSubmitting(false)
     }
   }
 
-  const goNext = useCallback(() => {
-    if (!q || submitting || phase !== "questions") return
-    const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
+  const advance = useCallback((selectedVal?: string) => {
+    if (!q || submitting || phase !== "questions" || advancingRef.current) return
+    advancingRef.current = true
+    const val = selectedVal ?? (scaleOptions
+      ? scaleOptions.includes(answers[q.number] ?? "") ? answers[q.number] : ""
+      : q.options?.length ? (answers[q.number] ?? "") : input.trim())
     const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
-    if (val) commit(val)
+    if (val) setAnswers(nextAnswers)
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
     const nextTimes = { ...times, [q.number]: Math.round(((times[q.number] || 0) + delta) * 10) / 10 }
     setTimes(nextTimes)
     saveProgress(slug, { answers: nextAnswers as any, index, updatedAt: Date.now() })
-    if (index + 1 === BREAK_AFTER && total > BREAK_AFTER && !breakDone) {
-      if (user) {
-        setBreakDone(true)
-      } else {
-        setDir(1); setPhase("break"); return
+    advanceTimer.current = setTimeout(() => {
+      if (index + 1 === BREAK_AFTER && total > BREAK_AFTER && !breakDone) {
+        if (user) {
+          setBreakDone(true)
+        } else {
+          setDir(1); setPhase("break"); return
+        }
       }
-    }
-    if (index + 1 >= total) { void finish(nextAnswers, nextTimes); return }
-    setDir(1); setIndex((i) => i + 1)
-  }, [q, submitting, phase, answers, input, times, slug, index, total, breakDone, user, finish])
-  const goBack = useCallback(() => { if (phase !== "questions") return; if (q) recordTime(q.number); setDir(-1); setIndex((i) => Math.max(0, i - 1)) }, [phase, q])
+      if (index + 1 >= total) { void finish(nextAnswers, nextTimes); return }
+      setDir(1); setIndex((i) => i + 1)
+    }, 280)
+  }, [q, submitting, phase, answers, input, times, slug, index, total, breakDone, user, finish, scaleOptions])
+  const goNext = useCallback(() => advance(), [advance])
+  const goBack = useCallback(() => {
+    if (phase !== "questions") return
+    const wasAdvancing = advancingRef.current
+    clearTimeout(advanceTimer.current)
+    advancingRef.current = false
+    if (q && !wasAdvancing) recordTime(q.number)
+    setDir(-1); setIndex((i) => Math.max(0, i - 1))
+  }, [phase, q])
   const resumeAfterBreak = () => {
     setBreakDone(true)
     setPhase("questions")
@@ -168,7 +212,11 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     enteredAt.current = Date.now()
   }
 
-  const currentAnswered = q ? (q.options?.length ? !!answers[q.number] : input.trim().length > 0 || !!answers[q.number]) : false
+  const currentAnswered = q
+    ? scaleOptions
+      ? scaleOptions.includes(answers[q.number] ?? "")
+      : q.options?.length ? !!answers[q.number] : input.trim().length > 0 || !!answers[q.number]
+    : false
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -176,18 +224,21 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
       const target = e.target as HTMLElement
       if (target.tagName === "TEXTAREA" || target.tagName === "INPUT") return
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (q.options?.length) {
+      const choices = scaleOptions ?? (q.options || [])
+      if (choices.length) {
         const n = Number.parseInt(e.key, 10)
-        if (!Number.isNaN(n) && n >= 1 && n <= q.options.length) commit(q.options[n - 1])
-        const letter = e.key.toUpperCase().charCodeAt(0) - 65
-        if (e.key.length === 1 && letter >= 0 && letter < q.options.length) commit(q.options[letter])
+        if (!Number.isNaN(n) && n >= 1 && n <= choices.length) { advance(choices[n - 1]); return }
+        if (!scaleOptions) {
+          const letter = e.key.toUpperCase().charCodeAt(0) - 65
+          if (e.key.length === 1 && letter >= 0 && letter < choices.length) { advance(choices[letter]); return }
+        }
       }
       if ((e.key === "Enter" || e.key === "ArrowRight") && currentAnswered) goNext()
       if (e.key === "ArrowLeft") goBack()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack])
+  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack, scaleOptions, advance])
 
   const words = (q?.question || "").split(" ")
 
@@ -236,7 +287,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
                 <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground capitalize">{(q.domain || "general").replaceAll("_", " ")}</span>
               </div>
 
-              <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight md:text-4xl">
+              <h1 id="question-heading" className="text-balance text-2xl font-semibold leading-tight tracking-tight md:text-4xl">
                 {words.map((w, i) => (
                   <motion.span key={`${q.number}-${i}`} className="inline-block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.02 * Math.min(i, 20), duration: 0.28 }}>
                     {w}{i < words.length - 1 ? "\u00A0" : ""}
@@ -244,12 +295,20 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
                 ))}
               </h1>
 
-              {q.options && q.options.length > 0 ? (
+              {scaleOptions ? (
+                <LikertScale
+                  value={scaleValue}
+                  onChange={(v) => advance(scaleOptions[v - 1])}
+                  labelledBy="question-heading"
+                  labels={scaleOptions}
+                  showAllLabels
+                />
+              ) : q.options && q.options.length > 0 ? (
                 <div role="radiogroup" aria-label={q.question} className="grid w-full gap-3 sm:grid-cols-2">
                   {q.options.map((opt, i) => {
                     const selected = answers[q.number] === opt
                     return (
-                      <motion.button key={`${q.number}-${i}`} type="button" role="radio" aria-checked={selected} onClick={() => commit(opt)}
+                      <motion.button key={`${q.number}-${i}`} type="button" role="radio" aria-checked={selected} onClick={() => advance(opt)}
                         initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.04, type: "spring", stiffness: 260, damping: 24 }}
                         whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}
                         className={cn("group relative flex min-h-16 items-center gap-4 overflow-hidden rounded-2xl border bg-card p-4 text-left transition-colors", selected ? "border-foreground" : "border-border hover:border-foreground/30")}>
@@ -283,11 +342,13 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
         <p className="hidden text-xs text-muted-foreground md:block">
           {submitting
             ? "Saving your responses..."
-            : q?.options?.length
-              ? "Press 1\u20139 or A\u2013F to answer \u00B7 Enter to continue"
-              : "Type your answer \u00B7 Enter to continue"}
+            : scaleOptions
+              ? "Press 1\u20135 to answer \u00B7 advances automatically"
+              : q?.options?.length
+                ? "Press 1\u20139 or A\u2013F to answer \u00B7 advances automatically"
+                : "Type your answer \u00B7 Enter to continue"}
         </p>
-        {!loading && !err && (
+        {!loading && !err && !(scaleOptions || q?.options?.length) && (
           <motion.button type="button" onClick={goNext} disabled={!currentAnswered || submitting} whileTap={{ scale: 0.96 }}
             className={cn("flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all disabled:opacity-30", index + 1 === total && currentAnswered ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>
             {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
