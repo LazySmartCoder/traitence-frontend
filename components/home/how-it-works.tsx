@@ -29,7 +29,7 @@ export function HowItWorks() {
             What each lens reveals about you.
           </h2>
           <p className="max-w-sm leading-relaxed text-background/70">
-            Five perspectives, each answering a different personal question �?" together, a clearer picture of you.
+            Five perspectives, each answering a different personal question — together, a clearer picture of you.
           </p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

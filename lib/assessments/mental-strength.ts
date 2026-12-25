@@ -9,7 +9,7 @@ export const mentalStrength = [
     tagline: "Discover how you respond to adversity, adapt to change, recover from failure and maintain psychological stability during difficult times.",
     description:
       "Discover how you respond to adversity, adapt to change, recover from failure and maintain psychological stability during difficult times.",
-    basis: "Informed by the Connorâ€“Davidson Resilience Scale and Brief Resilience Scale concepts.",
+    basis: "Informed by the Connor–Davidson Resilience Scale and Brief Resilience Scale concepts.",
     dimensions: [
       {
         key: "bounce",
@@ -30,7 +30,7 @@ export const mentalStrength = [
         label: "Adaptability",
         high: "You adjust plans easily when circumstances change.",
         low: "Sudden change can feel destabilising.",
-        tip: "Practise micro-changes â€” switch routines deliberately to build tolerance.",
+        tip: "Practise micro-changes — switch routines deliberately to build tolerance.",
       },
       {
         key: "meaning",
@@ -47,7 +47,7 @@ export const mentalStrength = [
       L("meaning", "Even difficult experiences have helped me grow."),
       R("bounce", "It takes me a long time to get over setbacks."),
       R("adapt", "Unexpected changes really throw me off."),
-      C("A project you worked on for months is cancelled. Youâ€¦", [
+      C("A project you worked on for months is cancelled. You…", [
         ["Take a day to feel it, then look for the next opportunity", { bounce: 2, optimism: 1 }],
         ["Pivot the work into something new", { adapt: 2 }],
         ["Reflect on what it taught you", { meaning: 2 }],
@@ -72,7 +72,7 @@ export const mentalStrength = [
         label: "Effort Belief",
         high: "You see effort as the path to mastery, not a sign of lacking talent.",
         low: "You may believe ability is mostly fixed, so effort can feel futile.",
-        tip: "Add 'yet' to your self-talk: 'I can't do this â€” yet.'",
+        tip: "Add 'yet' to your self-talk: 'I can't do this — yet.'",
       },
       {
         key: "challenge",
@@ -137,7 +137,7 @@ export const mentalStrength = [
         label: "Flow Access",
         high: "You regularly lose yourself in absorbing, challenging work.",
         low: "Deep absorption is rare for you right now.",
-        tip: "Flow lives where challenge slightly exceeds skill â€” tune task difficulty to find it.",
+        tip: "Flow lives where challenge slightly exceeds skill — tune task difficulty to find it.",
       },
       {
         key: "present",
@@ -154,7 +154,7 @@ export const mentalStrength = [
       L("present", "I notice quickly when my mind has wandered."),
       R("sustained", "I switch between tasks frequently, even when I don't need to."),
       R("distraction", "I check my phone within minutes of starting focused work."),
-      C("You sit down to do deep work. Your first move is toâ€¦", [
+      C("You sit down to do deep work. Your first move is to…", [
         ["Close everything except the one tool you need", { distraction: 2, sustained: 1 }],
         ["Pick a challenging but doable chunk to start", { flow: 2 }],
         ["Take a breath and set an intention", { present: 2 }],
@@ -178,7 +178,7 @@ export const mentalStrength = [
         key: "interest",
         label: "Consistent Interest",
         high: "Your interests stay stable over years, letting you build deep expertise.",
-        low: "New interests often replace old ones â€” you're a natural explorer.",
+        low: "New interests often replace old ones — you're a natural explorer.",
         tip: "Explorers can still go deep: pick one thread that connects your many interests.",
       },
       {
@@ -193,7 +193,7 @@ export const mentalStrength = [
         label: "Long-term Patience",
         high: "You're comfortable with slow, compounding progress.",
         low: "You want results quickly, and slow progress can feel discouraging.",
-        tip: "Track inputs (hours, reps) rather than outcomes â€” progress becomes visible.",
+        tip: "Track inputs (hours, reps) rather than outcomes — progress becomes visible.",
       },
       {
         key: "purpose",

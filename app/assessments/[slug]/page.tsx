@@ -150,7 +150,7 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
               <h2 className="text-xl font-semibold tracking-tight">Before you begin</h2>
               <ul className="flex flex-col gap-3 text-sm leading-relaxed text-background/75">
                 <li>Answer as you usually are, not as you&apos;d like to be.</li>
-                <li>Go with your first instinct â€” there are no right answers on trait questions.</li>
+                <li>Go with your first instinct — there are no right answers on trait questions.</li>
                 <li>Progress saves automatically on this device.</li>
               </ul>
               <p className="mt-auto border-t border-background/15 pt-4 text-xs leading-relaxed text-background/60">{a.basis}</p>
