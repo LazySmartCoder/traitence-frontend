@@ -1,7 +1,7 @@
 "use client"
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
-import { ArrowRight, Lightbulb, Printer, RotateCcw, Star } from "lucide-react"
+import { ArrowRight, Award, Lightbulb, Printer, RotateCcw, Star } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState, type CSSProperties } from "react"
 
@@ -221,6 +221,76 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const localHistory = useResultHistory(assessment.slug) ?? []
   const [serverHistory, setServerHistory] = useState<HistoryPoint[] | null>(null)
   const [revealDone, setRevealDone] = useState(false)
+  const [pdfDownloading, setPdfDownloading] = useState(false)
+  const [pdfError, setPdfError] = useState<string | null>(null)
+  const [certDownloading, setCertDownloading] = useState(false)
+  const [certError, setCertError] = useState<string | null>(null)
+
+  const handleSavePdf = async () => {
+    const ref = result?.reportUid || result?.reportId
+    if (!ref) {
+      setPdfError("Your report is still being prepared. Please try again shortly.")
+      return
+    }
+    setPdfDownloading(true)
+    setPdfError(null)
+    try {
+      const path = /^\d+$/.test(String(ref))
+        ? `/assessments/reports/id/${ref}/pdf/`
+        : `/assessments/reports/uid/${encodeURIComponent(String(ref))}/pdf/`
+      const res = await apiFetch(path)
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(json?.detail || `Could not download your PDF (${res.status})`)
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `Traitence-${code}-${String(ref)}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (err: any) {
+      setPdfError(err?.message || "Could not download your PDF. Please try again.")
+    } finally {
+      setPdfDownloading(false)
+    }
+  }
+
+  const handleSaveCertificate = async () => {
+    const ref = result?.reportUid || result?.reportId
+    if (!ref) {
+      setCertError("Your certificate is still being prepared. Please try again shortly.")
+      return
+    }
+    setCertDownloading(true)
+    setCertError(null)
+    try {
+      const path = /^\d+$/.test(String(ref))
+        ? `/assessments/reports/id/${ref}/certificate/`
+        : `/assessments/reports/uid/${encodeURIComponent(String(ref))}/certificate/`
+      const res = await apiFetch(path)
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error(json?.detail || `Could not download your certificate (${res.status})`)
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `Traitence-Certificate-${code}-${String(ref)}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (err: any) {
+      setCertError(err?.message || "Could not download your certificate. Please try again.")
+    } finally {
+      setCertDownloading(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -300,7 +370,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
 
   if (!result) {
     return (
-      <section className="mx-auto flex max-w-xl flex-col items-center gap-6 px-5 py-24 text-center">
+      <section className="mx-auto flex max-w-xl flex-col items-center gap-6 px-5 pt-8 pb-24 text-center md:pt-10">
         <MorphBlob seed={assessment.seed} className="size-32" />
         <h1 className="text-balance text-3xl font-semibold tracking-tight">No report yet</h1>
         <p className="leading-relaxed text-muted-foreground">Complete the {assessment.title} assessment to generate your personal report.</p>
@@ -541,7 +611,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
 
   return (
     <div
-      className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-10 md:gap-14 md:py-16"
+      className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-6 pb-10 md:gap-14 md:pt-8 md:pb-16"
       style={{ "--module-accent": viz.accent, "--module-soft": viz.soft } as CSSProperties}
     >
       <AnimatePresence>
@@ -862,12 +932,17 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
           <Link href={`/assessments/${code}/take`} onClick={() => clearProgress(assessment.slug)} className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 font-medium text-background">
             <RotateCcw className="size-4" aria-hidden="true" /> Retake assessment
           </Link>
-          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 font-medium transition-colors hover:border-foreground/40">
-            <Printer className="size-4" aria-hidden="true" /> Save as PDF
+          <button type="button" onClick={handleSavePdf} disabled={pdfDownloading} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 font-medium transition-colors hover:border-foreground/40 disabled:opacity-60">
+            <Printer className="size-4" aria-hidden="true" /> {pdfDownloading ? "Preparing PDF…" : "Save as PDF"}
+          </button>
+          <button type="button" onClick={handleSaveCertificate} disabled={certDownloading} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 font-medium transition-colors hover:border-foreground/40 disabled:opacity-60">
+            <Award className="size-4" aria-hidden="true" /> {certDownloading ? "Preparing certificate…" : "Get certificate"}
           </button>
         </div>
         <Link href="/assessments" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </section>
+      {pdfError ? <p className="text-center text-sm text-destructive" role="alert">{pdfError}</p> : null}
+      {certError ? <p className="text-center text-sm text-destructive" role="alert">{certError}</p> : null}
 
       {ratingModalOpen && !ratingSaved ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5" role="dialog" aria-modal="true" aria-labelledby="rating-modal-title">

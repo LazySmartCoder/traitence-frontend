@@ -5,7 +5,7 @@ import { getAssessment } from "@/lib/assessments"
 import { MODULES, slugFromParam } from "@/lib/module-codes"
 
 export function generateStaticParams() {
-  return MODULES.map((m) => ({ slug: m.code }))
+  return MODULES.flatMap((m) => [{ slug: m.code }, { slug: m.slug }])
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

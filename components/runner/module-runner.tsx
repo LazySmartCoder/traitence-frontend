@@ -77,10 +77,20 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
           try { json = JSON.parse(variantRaw) as BankResponse } catch { json = null }
         }
         if (!json) {
-          const res = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
-          const fetched = await res.json()
-          if (!res.ok) throw new Error((fetched as any)?.detail || `Failed to load (${res.status})`)
-          json = fetched as BankResponse
+          try {
+            const variantRes = await apiFetch(`/assessments/${code}/variant/`)
+            const variantJson = await variantRes.json().catch(() => null)
+            if (variantRes.ok && variantJson?.questions) {
+              json = variantJson as BankResponse
+              try { window.localStorage.setItem(`traitence:bank-variant:${code}`, JSON.stringify(json)) } catch {}
+            }
+          } catch {}
+          if (!json) {
+            const res = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
+            const fetched = await res.json()
+            if (!res.ok) throw new Error((fetched as any)?.detail || `Failed to load (${res.status})`)
+            json = fetched as BankResponse
+          }
         }
         if (!mounted || !json) return
         setData(json)

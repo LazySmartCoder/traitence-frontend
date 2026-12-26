@@ -82,7 +82,7 @@ export default function TermsAndConditionsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-5 py-16 md:py-24">
+      <main className="mx-auto max-w-3xl px-5 pt-8 pb-16 md:pt-10 md:pb-24">
         <h1 className="text-balance text-4xl font-semibold tracking-tight md:text-5xl">Terms and Conditions</h1>
         <p className="mt-3 text-sm text-muted-foreground">Last updated: December 2026</p>
         <div className="mt-10 flex flex-col gap-8">

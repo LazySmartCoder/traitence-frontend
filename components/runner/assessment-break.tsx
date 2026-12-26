@@ -5,7 +5,6 @@ import {
   ArrowRight,
   AtSign,
   Check,
-  Coffee,
   KeyRound,
   Loader2,
   Mail,
@@ -17,7 +16,6 @@ import {
 import { useEffect, useRef, useState } from "react"
 import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
-import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 
 const BREAK_SECONDS = 120
@@ -216,104 +214,73 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
     }
   }
 
-  const stepIndex = step === "otp" ? 1 : step === "name" ? 2 : step === "username" ? 3 : step === "phone" ? 4 : step === "done" ? 5 : 0
   const minutes = Math.floor(secondsLeft / 60)
   const seconds = secondsLeft % 60
-  const radius = 54
+  const radius = 76
   const circumference = 2 * Math.PI * radius
   const progress = secondsLeft / BREAK_SECONDS
 
   return (
     <div className="fixed inset-0 z-50 overflow-x-hidden overflow-y-auto overscroll-contain bg-foreground text-background">
-      <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-40" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-20 size-[22rem] opacity-60 md:-right-32 md:-top-24 md:size-[34rem]">
+      <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-25" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 size-[24rem] opacity-35 md:size-[34rem]">
         <MorphBlob seed={41} duration={3.2} className="size-full" />
       </div>
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 size-[20rem] opacity-40 md:-bottom-40 md:-left-32 md:size-[30rem]">
-        <MorphBlob seed={77} duration={4} fill="none" stroke="var(--accent)" className="size-full" />
-      </div>
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-5 py-8 sm:px-6 md:gap-10 md:py-12 lg:grid lg:max-w-6xl lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:px-8 lg:py-16">
-        <section className="flex min-w-0 flex-col gap-5 sm:gap-6">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-background/10 px-3 py-1 text-xs font-medium text-background/80">
-            <Coffee className="size-3.5" aria-hidden="true" />
-            Mandatory break
-          </span>
-          <h1 className="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-6xl">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-10 sm:px-6">
+        <div className="my-auto flex flex-col gap-7">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="relative flex size-44 items-center justify-center sm:size-52">
+            <svg viewBox="0 0 176 176" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+              <circle cx="88" cy="88" r={radius} fill="none" stroke="currentColor" strokeWidth="6" className="text-background/15" />
+              <circle
+                cx="88"
+                cy="88"
+                r={radius}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={circumference * (1 - progress)}
+                className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+              />
+            </svg>
+            <div>
+              <p className="text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">
+                {minutes}:{String(seconds).padStart(2, "0")}
+              </p>
+              <p className="mt-1 text-sm text-background/60">{secondsLeft > 0 ? "left in your break" : "break complete"}</p>
+            </div>
+          </div>
+          <h1 className="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
             Take a breather.
           </h1>
-          <p className="max-w-md text-pretty text-sm leading-relaxed text-background/70 sm:text-base md:text-lg">
-            You have finished the first 15 questions of {moduleName}. Your answers are saved in this browser. Enter your email to keep
-            them — new here? We&apos;ll set up your account. Already registered? We&apos;ll sign you in.
+          <p className="max-w-sm text-pretty text-sm leading-relaxed text-background/70">
+            You finished the first 15 questions of {moduleName}
+            {moduleName.endsWith("?") ? "" : "."} Breathe slowly — your answers are saved in this browser.
           </p>
+        </div>
 
-          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-            <div className="relative flex size-36 shrink-0 items-center justify-center sm:size-40">
-              <svg viewBox="0 0 128 128" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
-                <circle cx="64" cy="64" r={radius} fill="none" stroke="currentColor" strokeWidth="6" className="text-background/15" />
-                <circle
-                  cx="64"
-                  cy="64"
-                  r={radius}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={circumference * (1 - progress)}
-                  className="transition-[stroke-dashoffset] duration-1000 ease-linear"
-                />
-              </svg>
-              <div className="text-center">
-                <p className="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
-                  {minutes}:{String(seconds).padStart(2, "0")}
-                </p>
-                <p className="text-xs text-background/60">{secondsLeft > 0 ? "left in your break" : "break complete"}</p>
-              </div>
-            </div>
-            <p className="max-w-none text-sm leading-relaxed text-background/60 sm:max-w-40">
-              Breathe slowly. You will pick up right after the break.
+        <section className="w-full min-w-0 rounded-3xl bg-card px-6 py-6 text-foreground shadow-[0_24px_70px_-30px_rgba(0,0,0,0.5)] sm:px-8 sm:py-7">
+          <div className="mb-5 flex flex-col gap-1">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              {completed ? (returning ? "Signed in" : "Account created") : "Save your progress"}
             </p>
+            <h2 className="text-xl font-semibold tracking-tight">
+              {completed
+                ? returning
+                  ? "Welcome back"
+                  : "You are all set"
+                : step === "email"
+                  ? "Log in or sign up"
+                  : step === "otp"
+                    ? "Confirm your email"
+                    : "Create your account"}
+            </h2>
           </div>
 
-          <p className="flex items-start gap-2 text-xs text-background/50">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
-            Private and encrypted. Your data is never sold or shared.
-          </p>
-        </section>
-
-        <section className="w-full min-w-0 rounded-3xl bg-card px-5 pb-5 pt-3 text-foreground shadow-[0_30px_100px_-40px_rgba(0,0,0,0.6)] sm:px-6 sm:pb-6 sm:pt-4 lg:px-8 lg:pb-8 lg:pt-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                {completed ? (returning ? "Signed in" : "Account created") : "Save your progress"}
-              </p>
-              <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
-                {completed
-                  ? returning
-                    ? "Welcome back"
-                    : "You are all set"
-                  : step === "email"
-                    ? "Log in or sign up"
-                    : step === "otp"
-                      ? "Confirm your email"
-                      : "Create your account"}
-              </h2>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    "h-1.5 rounded-full transition-all",
-                    i < stepIndex ? "w-6 bg-primary" : i === stepIndex ? "w-6 bg-primary/50" : "w-3 bg-muted",
-                  )}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-6">
+          <div>
             <AnimatePresence mode="wait" initial={false}>
               {step === "email" && (
                 <motion.form
@@ -531,12 +498,13 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
             </p>
           )}
 
-          {!completed && (
-            <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-              Logging in or signing up takes less than a minute and keeps every report you unlock in one place.
-            </p>
-          )}
         </section>
+
+        <p className="flex items-center justify-center gap-2 text-center text-xs text-background/50">
+          <ShieldCheck className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+          Private and encrypted. Your data is never sold or shared.
+        </p>
+        </div>
       </div>
     </div>
   )

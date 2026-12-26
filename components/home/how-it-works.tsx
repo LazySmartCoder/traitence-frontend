@@ -1,6 +1,6 @@
 import { Brain, CircleUser, HeartPulse, Route, Shield } from "lucide-react"
 import Link from "next/link"
-import { assessments, categories } from "@/lib/assessments"
+import { categories } from "@/lib/assessments"
 import { MorphBlob } from "../morph-blob"
 
 const SEEDS = [11, 23, 37, 51, 67]
@@ -35,7 +35,6 @@ export function HowItWorks() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {categories.map((c, i) => {
             const Icon = ICONS[c.id]
-            const count = assessments.filter((a) => a.category === c.id).length
             return (
               <li key={c.id}>
                 <Link href={`/assessments?category=${c.id}`} className="block h-full rounded-3xl">
@@ -45,11 +44,7 @@ export function HowItWorks() {
                       <Icon className="relative size-6 text-foreground/75" aria-hidden="true" />
                     </span>
                     <div className="relative flex flex-col gap-2">
-                      <h3 className="text-xl font-semibold">
-                        {c.label}
-                        {"\u00a0"}
-                        <span className="whitespace-nowrap text-base font-semibold text-background">[{count}]</span>
-                      </h3>
+                      <h3 className="text-xl font-semibold">{c.label}</h3>
                       <p className="text-sm leading-relaxed text-background/75">{MEANINGS[c.id] ?? c.blurb}</p>
                     </div>
                   </div>

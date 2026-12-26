@@ -6,7 +6,7 @@ import { API_BASE_URL } from "@/lib/api-config"
 
 async function getProfile(username: string): Promise<ProfileData | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/u/${encodeURIComponent(username)}/`, { cache: "no-store" })
+    const res = await fetch(`${API_BASE_URL}/api/u/${encodeURIComponent(username)}/`, { next: { revalidate: 300 } })
     if (!res.ok) return null
     return (await res.json()) as ProfileData
   } catch {
@@ -31,7 +31,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-12 md:py-20">
+      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-3 pb-12 md:pt-4 md:pb-20">
         <ProfileView profile={profile} mode="public" />
       </main>
       <SiteFooter />

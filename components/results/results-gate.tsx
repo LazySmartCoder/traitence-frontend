@@ -321,14 +321,14 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-        Preparing your report...
+        Loading Report...
       </div>
     )
   }
 
   if (detail?.error) {
     return (
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-5 py-24 text-center">
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-5 pt-8 pb-24 text-center md:pt-10">
         <h1 className="text-3xl font-semibold tracking-tight">Report not available</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">{detail.error}</p>
         <a href="/you" className="rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background">Back to your profile</a>
@@ -371,7 +371,7 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
       : null
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-10 md:gap-10 md:py-16">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-6 pb-10 md:gap-10 md:pt-8 md:pb-16">
       <section className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="locked-report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
           <MorphBlob seed={assessment.seed + 3} className="size-full" />

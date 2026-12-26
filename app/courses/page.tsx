@@ -124,7 +124,7 @@ export default function CoursesPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-5 py-14 md:py-20">
+      <main className="mx-auto max-w-6xl px-5 pt-8 pb-14 md:pt-10 md:pb-20">
         <div className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card/70 p-6 shadow-sm md:p-10">
           <div className="pointer-events-none absolute -left-20 -top-20 size-56 rounded-full bg-accent/40 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 right-10 size-72 rounded-full bg-secondary blur-3xl" />

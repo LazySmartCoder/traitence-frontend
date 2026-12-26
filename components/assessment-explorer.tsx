@@ -2,12 +2,12 @@
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react"
 import { useEffect, useState } from "react"
-import { apiFetch } from "@/lib/api-client"
 import { assessments, categories, type CategoryId } from "@/lib/assessments"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { useAllRecords } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { AssessmentCard } from "./assessment-card"
+import { loadUpvotes } from "./assessment-upvotes"
 
 const SLUGS = assessments.map((a) => a.slug)
 
@@ -16,7 +16,9 @@ export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId |
   const [upvotes, setUpvotes] = useState<Record<string, number>>({})
 
   useEffect(() => {
-    setActive(initial)
+    const category = new URLSearchParams(window.location.search).get("category")
+    const valid = new Set<string>(categories.map((c) => c.id))
+    setActive(initial !== "all" ? initial : category && valid.has(category) ? (category as CategoryId) : "all")
   }, [initial])
   const records = useAllRecords(SLUGS)
   const list = active === "all" ? assessments : assessments.filter((a) => a.category === active)
@@ -24,14 +26,9 @@ export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId |
 
   useEffect(() => {
     let activeReq = true
-    apiFetch("/assessments/upvotes/")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!activeReq || !json || typeof json !== "object") return
-        const map = (json as { upvotes?: Record<string, number> }).upvotes
-        if (map && typeof map === "object") setUpvotes(map)
-      })
-      .catch(() => {})
+    loadUpvotes().then((map) => {
+      if (activeReq && map && typeof map === "object") setUpvotes(map)
+    })
     return () => {
       activeReq = false
     }

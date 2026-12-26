@@ -20,7 +20,7 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-4xl flex-col gap-10 px-5 py-20 md:py-28">
+      <main className="mx-auto flex max-w-4xl flex-col gap-10 px-5 pt-8 pb-20 md:pt-10 md:pb-28">
         <div className="flex max-w-2xl flex-col gap-4">
           <p className="text-sm font-medium text-primary">404 error</p>
           <h1 className="text-balance text-4xl font-semibold tracking-tight md:text-6xl">Page not found</h1>

@@ -264,7 +264,7 @@ export function SubscriptionCheckout() {
         <MorphBlob seed={17} breathe={false} className="size-full" />
       </div>
 
-      <div className="relative mx-auto max-w-6xl px-5 py-12 md:py-16">
+      <div className="relative mx-auto max-w-6xl px-5 pt-6 pb-12 md:pt-8 md:pb-16">
         <div className="flex flex-col items-center gap-4 text-center">
           <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
             Ask TraitenceAI anything

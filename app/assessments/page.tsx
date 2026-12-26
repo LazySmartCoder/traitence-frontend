@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import { AssessmentExplorer } from "@/components/assessment-explorer"
-import { categories, type CategoryId } from "@/lib/assessments"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 const DESCRIPTION =
@@ -50,19 +49,11 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-export default async function AssessmentsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>
-}) {
-  const { category } = await searchParams
-  const valid = new Set<string>(categories.map((c) => c.id))
-  const initial: CategoryId | "all" = category && valid.has(category) ? (category as CategoryId) : "all"
-
+export default function AssessmentsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-16 md:py-24">
+      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-8 pb-16 md:pt-10 md:pb-24">
         <div className="flex flex-col gap-3">
           <h1 className="text-balance text-4xl font-semibold tracking-tight md:text-5xl">
             Twenty ways to know yourself better.
@@ -72,7 +63,7 @@ export default async function AssessmentsPage({
             yourself each time.
           </p>
         </div>
-        <AssessmentExplorer initial={initial} />
+        <AssessmentExplorer />
       </main>
       <SiteFooter />
     </>

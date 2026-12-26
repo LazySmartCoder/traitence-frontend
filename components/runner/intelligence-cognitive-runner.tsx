@@ -88,10 +88,20 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
           try { json = JSON.parse(variantRaw) as IQResponse } catch { json = null }
         }
         if (!json) {
-          const res = await fetch(`${API_BASE_URL}/api/IQ`, { cache: "no-store" })
-          const fetched = await res.json()
-          if (!res.ok) throw new Error((fetched as any)?.detail || `Failed to load (${res.status})`)
-          json = fetched as IQResponse
+          try {
+            const variantRes = await apiFetch(`/assessments/IQ/variant/`)
+            const variantJson = await variantRes.json().catch(() => null)
+            if (variantRes.ok && variantJson?.questions) {
+              json = variantJson as IQResponse
+              try { window.localStorage.setItem(`traitence:iq-variant:${slug}`, JSON.stringify(json)) } catch {}
+            }
+          } catch {}
+          if (!json) {
+            const res = await fetch(`${API_BASE_URL}/api/IQ`, { cache: "no-store" })
+            const fetched = await res.json()
+            if (!res.ok) throw new Error((fetched as any)?.detail || `Failed to load (${res.status})`)
+            json = fetched as IQResponse
+          }
         }
         if (!mounted || !json) return
         setData(json)

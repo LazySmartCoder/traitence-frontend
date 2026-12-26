@@ -1,15 +1,15 @@
 ﻿import type { Metadata } from "next"
 import { Star } from "lucide-react"
 import { notFound } from "next/navigation"
+import { UpvoteCount } from "@/components/assessment-upvotes"
 import { MorphBlob } from "@/components/morph-blob"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 import { StartActions } from "@/components/start-actions"
-import { assessments, categoryLabel, getAssessment, questionTypeSummary } from "@/lib/assessments"
+import { categoryLabel, getAssessment, questionTypeSummary } from "@/lib/assessments"
 import { MODULES, moduleCodeForSlug, slugFromParam } from "@/lib/module-codes"
-import { API_BASE_URL } from "@/lib/api-config"
 
 export function generateStaticParams() {
-  return MODULES.map((m) => ({ slug: m.code }))
+  return MODULES.flatMap((m) => [{ slug: m.code }, { slug: m.slug }])
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -67,30 +67,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-async function getBankMeta(code: string) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/${code}`, { cache: "no-store" })
-    if (!res.ok) return null
-    const data = await res.json()
-    const domains = Array.from(new Set((data.questions || []).map((q: any) => q.domain).filter(Boolean))) as string[]
-    return { count: data.total_questions ?? 0, domains }
-  } catch {
-    return null
-  }
-}
-
-async function getLatestUpvotes(code: string) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/assessments/upvotes/`, { cache: "no-store" })
-    if (!res.ok) return 0
-    const data = await res.json()
-    const value = data?.upvotes?.[code]
-    return typeof value === "number" ? value : 0
-  } catch {
-    return 0
-  }
-}
-
 export default async function AssessmentIntro({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: param } = await params
   const slug = slugFromParam(param)
@@ -98,10 +74,8 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
   if (!a) notFound()
 
   const code = moduleCodeForSlug(a.slug)
-  const [bankMeta, latestUpvotes] = code ? await Promise.all([getBankMeta(code), getLatestUpvotes(code)]) : [null, 0]
-  const count = bankMeta?.count || (a.questionCount ?? a.questions.length)
-  const domainLabels = (bankMeta?.domains?.length ? bankMeta!.domains : []).map((d) => d.replaceAll("_", " ")).map((d) => d.charAt(0).toUpperCase() + d.slice(1))
-  const typeLabels = domainLabels.length ? domainLabels : questionTypeSummary(a)
+  const count = a.questionCount ?? a.questions.length
+  const typeLabels = questionTypeSummary(a)
 
   return (
     <>
@@ -113,7 +87,7 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 top-24 size-[26rem] md:right-24 md:top-32">
           <MorphBlob seed={a.seed + 4} duration={11} fill="none" stroke="var(--primary)" className="size-full" />
         </div>
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-12 px-5 py-14 md:py-24">
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-12 px-5 pt-8 pb-14 md:pt-10 md:pb-24">
           <div className="flex max-w-2xl flex-col gap-6">
             <p className="text-sm font-medium text-primary">{categoryLabel(a.category)}</p>
             <h1 className="text-balance text-5xl font-semibold tracking-tight md:text-7xl">{a.title}</h1>
@@ -122,7 +96,7 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
               <span className="flex items-start gap-2">
                 <Star className="mt-0.5 size-4 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
                 <span>
-                  {latestUpvotes} Upvotes · {typeLabels.join(", ")}
+                  <UpvoteCount code={code} /> Upvotes · {typeLabels.join(", ")}
                 </span>
               </span>
             </div>

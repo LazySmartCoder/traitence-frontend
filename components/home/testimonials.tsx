@@ -187,7 +187,7 @@ function ReviewsSection({
     <section
       id="reviews"
       aria-labelledby="reviews-title"
-      className="relative isolate overflow-hidden border-t border-border/60 bg-secondary/25 py-16 md:py-28"
+      className="relative isolate overflow-hidden border-t border-border/60 bg-secondary/25 pt-8 pb-16 md:pt-10 md:pb-28"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -left-24 top-24 size-72 rounded-full bg-accent/25 blur-3xl" />

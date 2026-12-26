@@ -401,7 +401,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
       {!embedded && <div aria-hidden="true" className="pointer-events-none absolute -left-48 top-24 size-[32rem] opacity-40"><MorphBlob seed={assessment.seed} breathe={false} className="size-full" /></div>}
       {!embedded && <div aria-hidden="true" className="pointer-events-none absolute -right-48 top-1/3 size-[36rem] opacity-40"><MorphBlob seed={assessment.seed + 9} breathe={false} className="size-full" /></div>}
 
-      <div className={embedded ? "" : "relative mx-auto max-w-6xl px-5 py-12 md:py-16"}>
+      <div className={embedded ? "" : "relative mx-auto max-w-6xl px-5 pt-6 pb-12 md:pt-8 md:pb-16"}>
         {!embedded && (
           <div className="flex flex-col items-center gap-4 text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">

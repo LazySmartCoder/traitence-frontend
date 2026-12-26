@@ -53,5 +53,5 @@ export function codeFromParam(param: string): ModuleCode | undefined {
 }
 
 export function slugFromParam(param: string): string | undefined {
-  return SLUG_BY_CODE[param.toUpperCase()];
+  return SLUG_BY_CODE[param.toUpperCase()] ?? (CODE_BY_SLUG[param] ? param : undefined);
 }
