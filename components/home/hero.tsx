@@ -101,7 +101,7 @@ export function Hero() {
 
       <div className="mt-6 flex max-w-3xl flex-col items-center gap-6 text-center md:mt-12 md:gap-7">
         <h1 className="text-balance pb-16 pt-32 text-[3.25rem] font-semibold leading-[1.02] tracking-tight text-white sm:text-6xl md:py-10 md:text-7xl lg:text-8xl">
-          Questions You&apos;ve Never Dared to Ask Yourself
+          Questions You&apos;ve Never Dared to Ask <span className="text-accent">Yourself</span>
         </h1>
       </div>
     </section>
