@@ -38,7 +38,7 @@ export function Mission() {
         <motion.p
           ref={textRef}
           style={{ y: contentY }}
-          className="text-balance text-2xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl lg:text-5xl"
+          className="text-balance text-3xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl lg:text-5xl"
         >
           Our mission is to make scientifically informed assessments, made accessible to everyone - showcase your strengths on your{" "}
           <span className="text-primary">r&eacute;sum&eacute;</span> or <span className="text-primary">LinkedIn</span>.
