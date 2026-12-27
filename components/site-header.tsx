@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Compass,
+  Info,
   LogIn,
   LogOut,
   MessageSquareQuote,
@@ -224,6 +225,9 @@ export function SiteHeader({ revealOnHeroScroll = false }: { revealOnHeroScroll?
             <p className="px-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Explore</p>
             <Link href="/assessments" onClick={() => handleNavClick("/assessments")} className={rowClass}>
               <NavRow icon={Compass} title="Assessments" description="20 free self-discovery tools" />
+            </Link>
+            <Link href="/about" onClick={() => handleNavClick("/about")} className={rowClass}>
+              <NavRow icon={Info} title="About" description="How Traitence works and why to trust it" />
             </Link>
             <Link href="/courses" onClick={() => handleNavClick("/courses")} className={rowClass}>
               <NavRow icon={BookOpen} title="Courses" description="Guided deep dives" />

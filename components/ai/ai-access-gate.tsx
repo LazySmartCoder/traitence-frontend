@@ -4,23 +4,19 @@ import { useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
 import { useAuth } from "@/lib/auth"
 
-export function AiAccessGate({ children }: { children: ReactNode }) {
+export function AiAccessGate({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const { user, loading } = useAuth()
   const router = useRouter()
-  const denied = !loading && (!user || !user.subscribed)
 
   useEffect(() => {
     if (loading) return
-    if (!user) {
-      router.replace("/login?next=/ai")
-      return
-    }
-    if (!user.subscribed) {
-      router.replace("/subscripton")
+    if (user && !user.subscribed) {
+      router.replace("/subscription")
     }
   }, [loading, router, user])
 
-  if (loading || denied) return null
+  if (loading || !user) return <>{fallback}</>
+  if (!user.subscribed) return null
 
   return <>{children}</>
 }

@@ -103,7 +103,13 @@ function useSandboxScript(active: boolean, reduce: boolean) {
   return { demo, index, typed, messages, phase }
 }
 
-export function AiSandbox() {
+export function AiSandbox({
+  ctaHref = "/ai",
+  ctaLabel = "Try TraitenceAI",
+}: {
+  ctaHref?: string
+  ctaLabel?: string
+}) {
   const reduce = useReducedMotion() ?? false
   const sectionRef = useRef<HTMLElement>(null)
   const [active, setActive] = useState(false)
@@ -175,10 +181,10 @@ export function AiSandbox() {
 
           <div>
             <Link
-              href="/ai"
+              href={ctaHref}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
             >
-              Try TraitenceAI
+              {ctaLabel}
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
           </div>

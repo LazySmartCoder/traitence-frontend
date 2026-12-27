@@ -5,11 +5,6 @@ import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 const Pipeline = dynamic(() => import("@/components/home/pipeline").then((m) => m.Pipeline))
 const Mission = dynamic(() => import("@/components/home/mission").then((m) => m.Mission))
-const HowItWorks = dynamic(() => import("@/components/home/how-it-works").then((m) => m.HowItWorks))
-const WhyTrustUs = dynamic(() => import("@/components/home/why-trust-us").then((m) => m.WhyTrustUs))
-const Testimonials = dynamic(() => import("@/components/home/testimonials").then((m) => m.Testimonials))
-const CategoryStrip = dynamic(() => import("@/components/home/category-strip").then((m) => m.CategoryStrip))
-const AiSandbox = dynamic(() => import("@/components/home/ai-sandbox").then((m) => m.AiSandbox))
 
 export const metadata: Metadata = {
   title: { absolute: "Traitence | Decode Yourself" },
@@ -65,11 +60,6 @@ export default function HomePage() {
         <Hero />
         <Mission />
         <Pipeline />
-        <HowItWorks />
-        <WhyTrustUs />
-        <Testimonials />
-        <CategoryStrip />
-        <AiSandbox />
       </main>
       <SiteFooter />
     </>
