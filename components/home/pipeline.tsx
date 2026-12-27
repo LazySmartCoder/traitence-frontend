@@ -123,7 +123,7 @@ export function Pipeline() {
   }, [])
 
   return (
-    <section aria-label="Why Traitence" className="relative bg-muted/30">
+    <section aria-label="Why Traitence" className="relative bg-background">
       <div ref={containerRef} className="relative mx-auto max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pb-12 md:pt-12">
         {STEPS.map((step, index) => (
           <DeckCard

@@ -60,11 +60,11 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader revealOnHeroScroll />
       <main>
         <Hero />
-        <Pipeline />
         <Mission />
+        <Pipeline />
         <HowItWorks />
         <WhyTrustUs />
         <Testimonials />

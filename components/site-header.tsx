@@ -50,12 +50,13 @@ function NavRow({
   )
 }
 
-export function SiteHeader() {
+export function SiteHeader({ revealOnHeroScroll = false }: { revealOnHeroScroll?: boolean }) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, loading, logout } = useAuth()
   const signedIn = !loading && Boolean(user)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [heroVisible, setHeroVisible] = useState(true)
   const reduce = useReducedMotion()
 
   useEffect(() => {
@@ -65,6 +66,40 @@ export function SiteHeader() {
   useEffect(() => {
     setMenuOpen(false)
   }, [pathname])
+
+  useEffect(() => {
+    if (!revealOnHeroScroll) {
+      setHeroVisible(false)
+      return
+    }
+
+    let raf = 0
+    let hero: HTMLElement | null = null
+
+    const update = () => {
+      raf = 0
+      if (!hero) hero = document.querySelector<HTMLElement>("[data-home-hero]")
+      if (!hero) {
+        setHeroVisible(false)
+        return
+      }
+      const rect = hero.getBoundingClientRect()
+      setHeroVisible(rect.bottom > 64)
+    }
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+    }
+  }, [pathname, revealOnHeroScroll])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -115,9 +150,15 @@ export function SiteHeader() {
         open: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 420, damping: 32 } },
       }
 
+  const hideHeader = revealOnHeroScroll && heroVisible && !menuOpen
+
   return (
     <>
-      <header className="sticky top-0 z-[60] border-b border-border/70 bg-background/80 backdrop-blur-xl">
+      <header
+        className={`${revealOnHeroScroll ? "fixed inset-x-0 top-0" : "sticky top-0"} z-[60] border-b border-border/70 bg-background/80 backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none ${
+          hideHeader ? "pointer-events-none -translate-y-full" : "translate-y-0"
+        }`}
+      >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <Logo />
           <div className="flex items-center gap-2">
