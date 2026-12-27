@@ -36,10 +36,10 @@ const STEPS: Step[] = [
     ),
   },
   {
-    id: "fresh",
+    id: "trust",
     line: (
       <>
-        Every time you take it, the <span className="text-primary">questions change.</span>
+        Designed with <span className="text-primary">clinical experts</span>. Built for <span className="text-primary">clarity.</span>
       </>
     ),
   },
@@ -52,10 +52,10 @@ const STEPS: Step[] = [
     ),
   },
   {
-    id: "trust",
+    id: "fresh",
     line: (
       <>
-        Designed with <span className="text-primary">clinical experts</span>. Built for <span className="text-primary">clarity.</span>
+        Every time you take it, the <span className="text-primary">questions change.</span>
       </>
     ),
   },
