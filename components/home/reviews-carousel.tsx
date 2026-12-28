@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { motion, useReducedMotion } from "motion/react"
+import { useReducedMotion } from "motion/react"
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MORE_REVIEWS, Portrait, REVIEWS, Stars, type Review } from "./testimonials"
@@ -46,13 +46,8 @@ export function ReviewsCarousel() {
     <section
       id="reviews-carousel"
       aria-labelledby="reviews-carousel-title"
-      className="relative isolate overflow-hidden border-t border-border/60 bg-secondary/25 py-12 sm:py-16 md:py-24"
+      className="relative overflow-hidden bg-background py-12 sm:py-16 md:py-24"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-24 top-24 size-72 rounded-full bg-accent/25 blur-3xl" />
-        <div className="absolute -right-20 bottom-10 size-80 rounded-full bg-primary/10 blur-3xl" />
-      </div>
-
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-5 px-5 md:flex-row md:items-end md:justify-between md:gap-8">
           <div className="max-w-2xl">
@@ -99,13 +94,9 @@ export function ReviewsCarousel() {
           className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scroll-pl-5 px-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-10 sm:gap-5 md:mt-14 md:gap-6"
         >
           {ALL_REVIEWS.map((review, i) => (
-            <motion.article
+            <article
               key={review.name}
               data-review-card
-              initial={reduce ? false : { opacity: 0, y: 24 }}
-              whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="w-[min(78vw,22rem)] shrink-0 snap-start rounded-[2rem] border border-border/70 bg-card p-2.5 shadow-[0_24px_70px_-24px_rgba(20,24,21,0.28)] sm:w-[22rem]"
             >
               <Portrait review={review} index={i} compact />
@@ -155,7 +146,7 @@ export function ReviewsCarousel() {
                   ))}
                 </ul>
               </figure>
-            </motion.article>
+            </article>
           ))}
 
           <Link
