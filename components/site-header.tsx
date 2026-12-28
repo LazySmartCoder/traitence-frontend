@@ -229,8 +229,8 @@ export function SiteHeader({ revealOnHeroScroll = false }: { revealOnHeroScroll?
             <Link href="/about" onClick={() => handleNavClick("/about")} className={rowClass}>
               <NavRow icon={Info} title="About" description="How Traitence works and why to trust it" />
             </Link>
-            <Link href="/courses" onClick={() => handleNavClick("/courses")} className={rowClass}>
-              <NavRow icon={BookOpen} title="Courses" description="Guided deep dives" />
+            <Link href="/articles" onClick={() => handleNavClick("/articles")} className={rowClass}>
+              <NavRow icon={BookOpen} title="Articles" description="Guided deep dives" />
             </Link>
             <Link href="/reviews" onClick={() => handleNavClick("/reviews")} className={rowClass}>
               <NavRow icon={MessageSquareQuote} title="Reviews" description="What professionals say about us" />
@@ -324,8 +324,8 @@ export function SiteFooter() {
           <Link href="/assessments" className="font-medium text-foreground underline-offset-4 hover:underline">
             Assessments
           </Link>
-          <Link href="/courses" className="font-medium text-foreground underline-offset-4 hover:underline">
-            Courses
+          <Link href="/articles" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Articles
           </Link>
           <Link href="/reviews" className="font-medium text-foreground underline-offset-4 hover:underline">
             Reviews

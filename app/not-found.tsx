@@ -4,7 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 export const metadata: Metadata = {
   title: "Page not found",
-  description: "The page you were looking for could not be found. Explore Traitence assessments, courses, and TraitenceAI.",
+  description: "The page you were looking for could not be found. Explore Traitence assessments, articles, and TraitenceAI.",
   robots: { index: false, follow: true },
 }
 
@@ -12,7 +12,7 @@ const links = [
   { href: "/", label: "Homepage", description: "Back to the Traitence home page." },
   { href: "/assessments", label: "Assessments", description: "Explore 20 free self-discovery assessments." },
   { href: "/ai", label: "TraitenceAI", description: "Chat with your personal AI guide." },
-  { href: "/courses", label: "Courses", description: "Guided deep dives into mental growth." },
+  { href: "/articles", label: "Articles", description: "Guided deep dives into mental growth." },
   { href: "/reviews", label: "Reviews", description: "See what professionals say about Traitence." },
 ]
 

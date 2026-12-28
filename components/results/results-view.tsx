@@ -63,6 +63,33 @@ const IQ_FALLBACK_FIGURES: Record<string, { name: string; role: string }> = {
   memory_recall: { name: "Hermann Ebbinghaus", role: "Memory research" },
 }
 
+function rawAnswerSnippet(result: any, limit = 2): string {
+  const answerMap = result?.answers ?? {}
+  const questions = Array.isArray(result?.questions) ? result.questions : []
+  const snippets: string[] = []
+  for (const q of questions) {
+    const number = String(q?.number)
+    if (!(number in answerMap)) continue
+    const selected = answerMap[number]
+    let text = typeof selected === "string" ? selected : String(selected ?? "")
+    const options = q?.options
+    if (Array.isArray(options)) {
+      const idx = Number(selected)
+      if (Number.isInteger(idx) && options[idx]) {
+        const opt = options[idx]
+        text = typeof opt === "string" ? opt : opt?.text ?? opt?.label ?? text
+      } else {
+        const match = options.find((o: any) => String(o?.value ?? o?.id ?? o) === String(selected))
+        if (match) text = typeof match === "string" ? match : match?.text ?? match?.label ?? text
+      }
+    }
+    const clean = text.replace(/\s+/g, " ").trim()
+    if (clean) snippets.push(clean.slice(0, 90))
+    if (snippets.length >= limit) break
+  }
+  return [...new Set(snippets)].join(", ")
+}
+
 async function resolveWikiImage(candidates: (string | null | undefined)[]): Promise<string | null> {
   const names = [...new Set(candidates.map((value) => (value || "").trim()).filter(Boolean))]
   for (const name of names) {
@@ -426,24 +453,33 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const fallbackFigure = IQ_FALLBACK_FIGURES[fallbackKey]
   const leadLabel = top?.label?.toLowerCase() ?? "reasoning"
   const quietLabel = bottom?.label?.toLowerCase() ?? "your other areas"
+  const rawDigest = rawAnswerSnippet(result)
   const archetype = rawArchetype?.name ? rawArchetype : {
     name: fallbackArchetype.name,
     image_query: fallbackArchetype.image_query,
     theme: "Architecture of thought",
     tagline: "A mirror for this attempt, not a label",
-    guide_what: `A symbolic lens for the way you leaned on ${leadLabel} in this attempt.`,
-    guide_why: `${leadLabel} came through relatively strongly here (${Math.round(top?.score ?? 0)}), while ${quietLabel} was quieter. It is a snapshot of this attempt, not a fixed type.`,
-    guide_how: "Choose one real problem this week where you deliberately use this strength, then compare it with your domain scores.",
+    resonance: `Oh ig ${fallbackArchetype.name} fits u because of how u answered${rawDigest ? ` (like ${rawDigest})` : ""}. U leaned on ${leadLabel} here (${Math.round(top?.score ?? 0)}), while ${quietLabel} stayed a bit quieter - that mixed streak is kinda the whole vibe of ${fallbackArchetype.name}.`,
     disclaimer: "A symbolic narrative based on this attempt; not a validated personality type or standardized IQ category.",
   }
   const historical = rawHistorical?.name ? rawHistorical : {
     name: fallbackFigure.name,
     role: fallbackFigure.role,
-    guide_what: `${fallbackFigure.name} is known for work in ${fallbackFigure.role.toLowerCase()}.`,
-    guide_why: `Your ${leadLabel} score was relatively higher here. Use ${fallbackFigure.name} as a spark of inspiration, not as a comparison or a claim of similarity.`,
-    guide_how: "Pick one small habit from this lens and try it out in something real this week.",
+    resonance: `Oh ig ${fallbackFigure.name} fits u as a vibe because of how u answered${rawDigest ? ` (like ${rawDigest})` : ""}. U're a bit of a mixed bag here with ${leadLabel} showing up more, and that's what makes ${fallbackFigure.name}'s world in ${fallbackFigure.role.toLowerCase()} such a fun match.`,
     disclaimer: "Historical illustration only; not evidence of similarity, diagnosis, or endorsement.",
   }
+  const archetypeResonance =
+    archetype.resonance ||
+    archetype.guide_why ||
+    archetype.relative_note ||
+    archetype.description ||
+    ""
+  const historicalResonance =
+    historical.resonance ||
+    historical.guide_why ||
+    historical.connection ||
+    historical.story ||
+    ""
 
   const radarData = vizDims.map((dim) => ({
     label: dim.label,
@@ -553,20 +589,11 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Your archetype{archetype.theme ? ` · ${archetype.theme}` : ""}</p>
               <h2 id="identity-title" className="text-3xl font-semibold tracking-tight">{archetype.name}</h2>
               {archetype.tagline ? <p className="text-base font-medium" style={{ color: viz.accent }}>{archetype.tagline}</p> : null}
-              <div className="mt-1 flex flex-col gap-3">
-                <div className="rounded-2xl bg-background/70 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>What</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{archetype.guide_what || archetype.description}</p>
+              {archetypeResonance ? (
+                <div className="mt-1 rounded-2xl bg-background/70 p-4">
+                  <p className="text-sm leading-relaxed text-foreground/90">{archetypeResonance}</p>
                 </div>
-                <div className="rounded-2xl bg-background/70 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>Why</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{archetype.guide_why || archetype.relative_note}</p>
-                </div>
-                <div className="rounded-2xl bg-background/70 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>How</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{archetype.guide_how || "Use this as a reflection prompt and compare it with your domain scores."}</p>
-                </div>
-              </div>
+              ) : null}
               <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{archetype.disclaimer || "A symbolic narrative based on this attempt; not a validated personality type."}</p>
             </div>
           </div>
@@ -583,20 +610,11 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
             <div className="flex h-full flex-col gap-3 p-6 md:p-7">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Historical lens{historical.role ? ` · ${historical.role}` : ""}</p>
               <h3 className="text-3xl font-semibold tracking-tight">{historical.name}</h3>
-              <div className="mt-1 flex flex-col gap-3">
-                <div className="rounded-2xl bg-background/70 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>What</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{historical.guide_what || historical.story}</p>
+              {historicalResonance ? (
+                <div className="mt-1 rounded-2xl bg-background/70 p-4">
+                  <p className="text-sm leading-relaxed text-foreground/90">{historicalResonance}</p>
                 </div>
-                <div className="rounded-2xl bg-background/70 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>Why</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{historical.guide_why || historical.connection}</p>
-                </div>
-                <div className="rounded-2xl bg-background/70 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: viz.accent }}>How</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{historical.guide_how || historical.reflection}</p>
-                </div>
-              </div>
+              ) : null}
               <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{historical.disclaimer || "Historical illustration only; not evidence of similarity, diagnosis, or endorsement."}</p>
             </div>
           </div>

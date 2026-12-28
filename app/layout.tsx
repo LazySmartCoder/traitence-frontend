@@ -129,8 +129,8 @@ const structuredData = {
         },
         {
           '@type': 'SiteNavigationElement',
-          name: 'Courses',
-          url: `${SITE_URL}/courses`,
+          name: 'Articles',
+          url: `${SITE_URL}/articles`,
           description: 'Guided deep dives into mental growth and wellbeing.',
         },
         {

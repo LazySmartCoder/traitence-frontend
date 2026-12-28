@@ -7,7 +7,7 @@ import { AlertCircle, ArrowUpRight, BadgeCheck, Quote, Star } from "lucide-react
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 
-type Review = {
+export type Review = {
   name: string
   role: string
   quote: string
@@ -20,7 +20,7 @@ type Review = {
   seed: number
 }
 
-const REVIEWS: Review[] = [
+export const REVIEWS: Review[] = [
   {
     name: "Lakshmi Prasanna",
     role: "Student · Presidency College",
@@ -75,7 +75,7 @@ const REVIEWS: Review[] = [
   },
 ]
 
-const MORE_REVIEWS: Review[] = [
+export const MORE_REVIEWS: Review[] = [
   {
     name: "Khush",
     role: "Student · AIIMS",
@@ -104,7 +104,7 @@ const MORE_REVIEWS: Review[] = [
   },
 ]
 
-function Stars({ value, className }: { value: number; className?: string }) {
+export function Stars({ value, className }: { value: number; className?: string }) {
   return (
     <span className={cn("flex items-center gap-0.5", className)} aria-label={`${value} out of 5 stars`}>
       {Array.from({ length: 5 }).map((_, i) => (
@@ -118,15 +118,28 @@ function Stars({ value, className }: { value: number; className?: string }) {
   )
 }
 
-function Portrait({ review, index }: { review: Review; index: number }) {
+export function Portrait({
+  review,
+  index,
+  compact = false,
+}: {
+  review: Review
+  index: number
+  compact?: boolean
+}) {
   return (
-    <div className="group relative mx-auto w-full max-w-[22rem]">
+    <div className={cn("group relative mx-auto w-full", !compact && "max-w-[22rem]")}>
+      {!compact && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] border border-border/70 bg-card"
+        />
+      )}
       <div
-        aria-hidden="true"
-        className="absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] border border-border/70 bg-card"
-      />
-      <div
-        className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-[0_36px_90px_-46px_rgba(20,24,21,0.7)] ring-1 ring-black/5 transition-transform duration-500 ease-out group-hover:-translate-y-1"
+        className={cn(
+          "relative overflow-hidden shadow-[0_36px_90px_-46px_rgba(20,24,21,0.7)] ring-1 ring-black/5 transition-transform duration-500 ease-out group-hover:-translate-y-1",
+          compact ? "aspect-[5/4] rounded-[1.5rem]" : "aspect-[4/5] rounded-[2rem]"
+        )}
         style={{
           backgroundImage: `radial-gradient(120% 100% at 20% 12%, ${review.glow}55 0%, transparent 46%), linear-gradient(160deg, ${review.base} 0%, ${review.deep} 100%)`,
         }}
@@ -146,24 +159,44 @@ function Portrait({ review, index }: { review: Review; index: number }) {
           fill={review.glow}
           className="absolute -right-14 -top-14 size-56 opacity-30"
         />
-        <Quote aria-hidden="true" className="absolute left-6 top-6 size-9 text-white/25" />
+        <Quote aria-hidden="true" className={cn("absolute text-white/25", compact ? "left-5 top-5 size-7 sm:size-9" : "left-6 top-6 size-9")} />
 
-        <span className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-white backdrop-blur">
+        <span
+          className={cn(
+            "absolute inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 font-medium text-white backdrop-blur",
+            compact ? "right-4 top-4 px-2.5 py-1 text-[10px] sm:right-5 sm:top-5 sm:px-3 sm:text-[11px]" : "right-5 top-5 px-3 py-1 text-[11px]"
+          )}
+        >
           <BadgeCheck aria-hidden="true" className="size-3.5" />
           Verified
         </span>
 
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="select-none text-[6.5rem] font-semibold leading-none tracking-tighter text-white/85 transition-transform duration-700 ease-out group-hover:scale-[1.03] md:text-[7.5rem]">
+          <span
+            className={cn(
+              "select-none font-semibold leading-none tracking-tighter text-white/85 transition-transform duration-700 ease-out group-hover:scale-[1.03]",
+              compact ? "text-[4.5rem] sm:text-[5.5rem]" : "text-[6.5rem] md:text-[7.5rem]"
+            )}
+          >
             {review.initials}
           </span>
         </div>
 
-        <div className="absolute inset-x-5 bottom-5 flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-md">
-          <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/70">
+        <div
+          className={cn(
+            "absolute flex items-center justify-between rounded-2xl border border-white/15 bg-black/25 backdrop-blur-md",
+            compact
+              ? "inset-x-4 bottom-4 px-3 py-2.5 sm:inset-x-5 sm:bottom-5 sm:px-4 sm:py-3"
+              : "inset-x-5 bottom-5 px-4 py-3"
+          )}
+        >
+          <span className={cn("font-medium uppercase tracking-[0.18em] text-white/70", compact ? "text-[9px] sm:text-[10px]" : "text-[10px]")}>
             Review {String(index + 1).padStart(2, "0")}
           </span>
-          <Stars value={review.rating} className="[&_svg]:size-3.5 [&_svg]:fill-white [&_svg]:text-white" />
+          <Stars
+            value={review.rating}
+            className={cn("[&_svg]:fill-white [&_svg]:text-white", compact ? "[&_svg]:size-3 sm:[&_svg]:size-3.5" : "[&_svg]:size-3.5")}
+          />
         </div>
       </div>
     </div>
