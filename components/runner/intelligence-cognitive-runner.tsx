@@ -12,6 +12,7 @@ import { moduleCodeForSlug } from "@/lib/module-codes"
 import { clearProgress, loadEmail, loadProgress, saveProgress, saveResult } from "@/lib/store"
 import { API_BASE_URL } from "@/lib/api-config"
 import { apiFetch } from "@/lib/api-client"
+import { EndEarlyModal } from "./end-early-modal"
 
 type IQQuestion = {
   number: number
@@ -74,6 +75,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
   const [stimLeft, setStimLeft] = useState(STIM_SECONDS)
   const [submitting, setSubmitting] = useState(false)
   const [submitErr, setSubmitErr] = useState<string | null>(null)
+  const [endEarlyOpen, setEndEarlyOpen] = useState(false)
   const enteredAt = useRef<number>(Date.now())
   const advancingRef = useRef(false)
   const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -158,7 +160,15 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     enteredAt.current = Date.now()
   }, [q?.number, data])
 
-  const answeredCount = useMemo(() => Object.keys(answers).length, [answers])
+  const answeredCount = useMemo(() => Object.values(answers).filter((v) => String(v ?? "").trim() !== "").length, [answers])
+  const draftAnsweredCount = useMemo(() => {
+    const next = { ...answers }
+    if (q) {
+      const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
+      if (val) next[q.number] = val
+    }
+    return Object.values(next).filter((v) => String(v ?? "").trim() !== "").length
+  }, [answers, input, q])
 
   const recordTime = (num: number) => {
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
@@ -226,8 +236,52 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
     }
   }
 
+  const openEndEarly = useCallback(() => {
+    if (!q || submitting || phase !== "question") return
+    clearTimeout(advanceTimer.current)
+    advancingRef.current = false
+    recordTime(q.number)
+    enteredAt.current = Date.now()
+    setEndEarlyOpen(true)
+  }, [q, submitting, phase])
+
+  const closeEndEarly = useCallback(() => {
+    setEndEarlyOpen(false)
+    enteredAt.current = Date.now()
+  }, [])
+
+  const buildPartialPayload = () => {
+    const finalAnswers = { ...answers }
+    if (q) {
+      const val = q.options?.length ? (answers[q.number] ?? "") : input.trim()
+      if (val) finalAnswers[q.number] = val
+    }
+    return { finalAnswers, finalTimes: { ...times } }
+  }
+
+  const handleEndEarlySaveAndExit = () => {
+    const { finalAnswers, finalTimes } = buildPartialPayload()
+    try {
+      window.localStorage.setItem(KEY(slug), JSON.stringify({ answers: finalAnswers, index }))
+      window.localStorage.setItem(TIME_KEY(slug), JSON.stringify(finalTimes))
+    } catch {}
+    saveProgress(slug, { answers: finalAnswers as any, index, updatedAt: Date.now() })
+    setEndEarlyOpen(false)
+    router.push(`/assessments/${code}`)
+  }
+
+  const handleEndEarlyProceed = () => {
+    const { finalAnswers, finalTimes } = buildPartialPayload()
+    clearTimeout(advanceTimer.current)
+    advancingRef.current = false
+    setEndEarlyOpen(false)
+    setAnswers(finalAnswers)
+    setTimes(finalTimes)
+    void finish(finalAnswers, finalTimes)
+  }
+
   const advance = useCallback((selectedVal?: string) => {
-    if (!q || submitting || phase !== "question" || advancingRef.current) return
+    if (!q || submitting || endEarlyOpen || phase !== "question" || advancingRef.current) return
     advancingRef.current = true
     const val = selectedVal ?? (q.options?.length ? (answers[q.number] ?? "") : input.trim())
     const nextAnswers = val ? { ...answers, [q.number]: val } : { ...answers }
@@ -242,15 +296,16 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
       }
       setIndex((i) => i + 1)
     }, 280)
-  }, [q, submitting, phase, answers, input, times, index, total, finish])
+  }, [q, submitting, endEarlyOpen, phase, answers, input, times, index, total, finish])
   const goNext = useCallback(() => advance(), [advance])
   const goBack = useCallback(() => {
+    if (endEarlyOpen) return
     const wasAdvancing = advancingRef.current
     clearTimeout(advanceTimer.current)
     advancingRef.current = false
     if (q && !wasAdvancing) recordTime(q.number)
     setIndex((i) => Math.max(0, i - 1))
-  }, [q])
+  }, [endEarlyOpen, q])
 
   const currentAnswered = q
     ? q.options?.length
@@ -262,7 +317,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (loading || err || submitting || !q || phase !== "question") return
+      if (loading || err || submitting || endEarlyOpen || !q || phase !== "question") return
       const target = e.target
       if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "INPUT")) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -286,7 +341,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
 
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack, advance])
+  }, [loading, err, submitting, endEarlyOpen, q, phase, currentAnswered, goNext, goBack, advance])
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background">
@@ -375,7 +430,7 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
                   <input
                     value={input}
                     onChange={(e) => setInput(normalizeRecallInput(e.target.value, recallSpec))}
-                    onKeyDown={(e) => { if (e.key === "Enter" && currentAnswered) goNext() }}
+                    onKeyDown={(e) => { if (e.key === "Enter" && currentAnswered && !endEarlyOpen) goNext() }}
                     autoFocus
                     maxLength={recallSpec?.len}
                     inputMode={recallSpec?.kind === "digits" ? "numeric" : "text"}
@@ -406,12 +461,30 @@ export function IntelligenceCognitiveRunner({ assessment }: { assessment: Assess
               ? "Press 1-9 or A-F to answer · advances automatically · ← back"
               : "Type your answer · Enter to continue · ← back"}
         </p>
-        {!loading && !err && phase !== "memorize" && !q?.options?.length && (
-          <button type="button" onClick={goNext} disabled={!currentAnswered || submitting} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
-            {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
-          </button>
+        {!loading && !err && phase !== "memorize" && (
+          <div className="flex items-center gap-2">
+            {!q?.options?.length && (
+              <button type="button" onClick={goNext} disabled={!currentAnswered || submitting || endEarlyOpen} className="flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background disabled:opacity-30">
+                {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
+              </button>
+            )}
+            <button type="button" onClick={openEndEarly} disabled={submitting}
+              className="cursor-pointer rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-30">
+              End Early
+            </button>
+          </div>
         )}
       </footer>
+
+      <EndEarlyModal
+        open={endEarlyOpen}
+        answeredCount={draftAnsweredCount}
+        total={total}
+        submitting={submitting}
+        onClose={closeEndEarly}
+        onSaveAndExit={handleEndEarlySaveAndExit}
+        onProceed={handleEndEarlyProceed}
+      />
 
       <AnimatePresence>{submitting && <ReportComposer code="IQ" />}</AnimatePresence>
     </div>

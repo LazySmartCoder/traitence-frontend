@@ -1,17 +1,10 @@
 "use client"
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
-import { ArrowRight, Award, Lightbulb, Printer, RotateCcw, Star } from "lucide-react"
-import Link from "next/link"
+import { Download, Loader2, Star } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useEffect, useState, type CSSProperties } from "react"
 
-function ArtImage({ src, alt, seed, className }: { src?: string | null; alt: string; seed: number; className?: string }) {
-  const [broken, setBroken] = useState(false)
-  useEffect(() => setBroken(false), [src])
-  if (!src || broken) return <MorphBlob seed={seed} className={className ?? "h-full w-full opacity-80"} />
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} className={className ?? "absolute inset-0 h-full w-full object-cover"} onError={() => setBroken(true)} />
-}
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { apiFetch } from "@/lib/api-client"
 import { moduleCodeForSlug } from "@/lib/module-codes"
@@ -23,8 +16,8 @@ import {
   type HistoryPoint,
   type VizDimension,
 } from "@/lib/report-viz"
-import type { DimensionScore } from "@/lib/scoring"
-import { clearProgress, saveResult, useHydrated, useResult, useResultHistory } from "@/lib/store"
+import { saveResult, useHydrated, useResult, useResultHistory } from "@/lib/store"
+import { clearAssessmentProgress, prepareAssessmentQuestions } from "@/lib/prepare-assessment"
 import { cn } from "@/lib/utils"
 import { MorphBlob } from "../morph-blob"
 import { formatTimingFigure, ScoreRing } from "./score-ring"
@@ -35,12 +28,10 @@ import { HorizontalBars } from "./charts/horizontal-bars"
 import { AnswerCoverage } from "./charts/answer-coverage"
 import { TraitSpectrum } from "./charts/trait-spectrum"
 import { ProgressChart } from "./charts/progress-chart"
-
-const BAND_LABEL: Record<DimensionScore["band"], string> = {
-  high: "Pronounced",
-  balanced: "Balanced",
-  low: "Quiet",
-}
+import { DetailedDimensionCard } from "./detailed-dimension-card"
+import { IdentitySection } from "./identity-section"
+import { ScoreSnapshotCard } from "./score-snapshot-card"
+import { ReportCertificate } from "@/components/certificate/report-certificate"
 
 const rise = {
   hidden: { opacity: 0, y: 24 },
@@ -90,44 +81,6 @@ function rawAnswerSnippet(result: any, limit = 2): string {
   return [...new Set(snippets)].join(", ")
 }
 
-async function resolveWikiImage(candidates: (string | null | undefined)[]): Promise<string | null> {
-  const names = [...new Set(candidates.map((value) => (value || "").trim()).filter(Boolean))]
-  for (const name of names) {
-    const queries = [name]
-    if (name.toLowerCase().startsWith("the ")) queries.push(name.slice(4))
-    for (const query of queries) {
-      try {
-        const searchUrl =
-          "https://en.wikipedia.org/w/api.php?action=query&generator=search" +
-          "&gsrnamespace=0&gsrlimit=5&prop=pageimages&piprop=thumbnail" +
-          "&pithumbsize=500&pilicense=free&formatversion=2&format=json&origin=*" +
-          `&gsrsearch=${encodeURIComponent(query)}`
-        const res = await fetch(searchUrl)
-        if (res.ok) {
-          const json = await res.json()
-          const pages: any[] = json?.query?.pages ?? []
-          const src = [...pages]
-            .sort((a, b) => (a?.index ?? 999) - (b?.index ?? 999))
-            .find((page) => typeof page?.thumbnail?.source === "string")?.thumbnail?.source
-          if (typeof src === "string" && src) return src
-        }
-        const titleUrl =
-          "https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
-          "&pithumbsize=500&pilicense=free&redirects=1&formatversion=2&format=json&origin=*" +
-          `&titles=${encodeURIComponent(query)}`
-        const titleRes = await fetch(titleUrl)
-        if (!titleRes.ok) continue
-        const titleJson = await titleRes.json()
-        const titleSrc = titleJson?.query?.pages?.[0]?.thumbnail?.source
-        if (typeof titleSrc === "string" && titleSrc) return titleSrc
-      } catch {
-        // try the next query
-      }
-    }
-  }
-  return null
-}
-
 function friendNoteFallback(title: string, lead?: string, quiet?: string): string {
   const leadText = lead?.trim().toLowerCase() || ""
   const quietText = quiet?.trim().toLowerCase() || ""
@@ -135,24 +88,6 @@ function friendNoteFallback(title: string, lead?: string, quiet?: string): strin
   return leadText && quietText && leadText !== quietText
     ? `Okay, real talk: you brought actual main-character energy to ${title}. ${leadSentence} was glowing, and even the low-key bits, like ${quietText}, had their own little groove. Nothing here says you're bad at anything — it just says you're a whole person with a very you way of showing up. I'm genuinely rooting for you. Keep that spark and go be great.`
     : `Okay, real talk: you showed up for ${title} and made it your own. That alone is a vibe I respect. You answered honestly, kept your cool, and didn't try to perform for the page — and that's the kind of energy I'd keep. You've got this, genuinely.`
-}
-
-function IdentityImage({ src, names, alt, seed, className }: { src?: string | null; names: (string | null | undefined)[]; alt: string; seed: number; className?: string }) {
-  const namesKey = names.map((value) => value?.trim() ?? "").join("\u0000")
-  const [resolved, setResolved] = useState<string | null>(src ?? null)
-  useEffect(() => {
-    let active = true
-    setResolved(src ?? null)
-    if (!src && namesKey.trim()) {
-      void resolveWikiImage(namesKey.split("\u0000").filter(Boolean)).then((url) => {
-        if (active && url) setResolved(url)
-      })
-    }
-    return () => {
-      active = false
-    }
-  }, [src, namesKey])
-  return <ArtImage src={resolved} alt={alt} seed={seed} className={className} />
 }
 
 function needsDetailedInsights(insights: unknown): boolean {
@@ -240,7 +175,12 @@ function ScoreReveal({
 
 export function ResultsView({ assessment }: { assessment: Assessment }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
+  const router = useRouter()
   const hydrated = useHydrated()
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
+  const [certDownloading, setCertDownloading] = useState(false)
+  const [certError, setCertError] = useState<string | null>(null)
   const storedResult = useResult(assessment.slug) as any
   const detail = useReportDetail()
   const result = detail ? detail.result : storedResult
@@ -248,76 +188,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const localHistory = useResultHistory(assessment.slug) ?? []
   const [serverHistory, setServerHistory] = useState<HistoryPoint[] | null>(null)
   const [revealDone, setRevealDone] = useState(false)
-  const [pdfDownloading, setPdfDownloading] = useState(false)
-  const [pdfError, setPdfError] = useState<string | null>(null)
-  const [certDownloading, setCertDownloading] = useState(false)
-  const [certError, setCertError] = useState<string | null>(null)
-
-  const handleSavePdf = async () => {
-    const ref = result?.reportUid || result?.reportId
-    if (!ref) {
-      setPdfError("Your report is still being prepared. Please try again shortly.")
-      return
-    }
-    setPdfDownloading(true)
-    setPdfError(null)
-    try {
-      const path = /^\d+$/.test(String(ref))
-        ? `/assessments/reports/id/${ref}/pdf/`
-        : `/assessments/reports/uid/${encodeURIComponent(String(ref))}/pdf/`
-      const res = await apiFetch(path)
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}))
-        throw new Error(json?.detail || `Could not download your PDF (${res.status})`)
-      }
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = `Traitence-${code}-${String(ref)}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    } catch (err: any) {
-      setPdfError(err?.message || "Could not download your PDF. Please try again.")
-    } finally {
-      setPdfDownloading(false)
-    }
-  }
-
-  const handleSaveCertificate = async () => {
-    const ref = result?.reportUid || result?.reportId
-    if (!ref) {
-      setCertError("Your certificate is still being prepared. Please try again shortly.")
-      return
-    }
-    setCertDownloading(true)
-    setCertError(null)
-    try {
-      const path = /^\d+$/.test(String(ref))
-        ? `/assessments/reports/id/${ref}/certificate/`
-        : `/assessments/reports/uid/${encodeURIComponent(String(ref))}/certificate/`
-      const res = await apiFetch(path)
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}))
-        throw new Error(json?.detail || `Could not download your certificate (${res.status})`)
-      }
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = `Traitence-Certificate-${code}-${String(ref)}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    } catch (err: any) {
-      setCertError(err?.message || "Could not download your certificate. Please try again.")
-    } finally {
-      setCertDownloading(false)
-    }
-  }
 
   useEffect(() => {
     let active = true
@@ -339,6 +209,40 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       active = false
     }
   }, [code])
+
+  const handleGetCertificate = async () => {
+    const reportUid = String(result?.reportUid || "").trim()
+    const reportId = result?.reportId
+    if (!reportUid && !reportId) {
+      setCertError("Certificate is not ready yet. Please try again shortly.")
+      return
+    }
+    setCertError(null)
+    setCertDownloading(true)
+    try {
+      const endpoint = reportUid
+        ? `/assessments/reports/uid/${encodeURIComponent(reportUid)}/certificate/`
+        : `/assessments/reports/id/${reportId}/certificate/`
+      const res = await apiFetch(endpoint)
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.detail || "Could not download the certificate.")
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `Traitence-Certificate-${code}-${reportUid || reportId}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (err) {
+      setCertError(err instanceof Error && err.message ? err.message : "Could not download the certificate.")
+    } finally {
+      setCertDownloading(false)
+    }
+  }
 
   useEffect(() => {
     if (!hydrated || !result || assessment.slug === "logical-reasoning" || result.insightsRegeneratedAt) return
@@ -393,6 +297,24 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     return () => clearTimeout(t)
   }, [result?.reportId, ratingSaved])
 
+  const startFreshAssessment = async () => {
+    if (starting) return
+    setStartError(null)
+    setStarting(true)
+    const takeHref = `/assessments/${code}/take`
+    try {
+      void Promise.resolve(router.prefetch(takeHref)).catch(() => {})
+    } catch {}
+    try {
+      await prepareAssessmentQuestions(assessment.slug)
+      clearAssessmentProgress(assessment.slug)
+      router.push(takeHref)
+    } catch {
+      setStarting(false)
+      setStartError("Could not prepare the assessment. Please check your connection and try again.")
+    }
+  }
+
   if (!hydrated) return <div className="min-h-[60vh]" aria-busy="true" />
 
   if (!result) {
@@ -401,7 +323,16 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         <MorphBlob seed={assessment.seed} className="size-32" />
         <h1 className="text-balance text-3xl font-semibold tracking-tight">No report yet</h1>
         <p className="leading-relaxed text-muted-foreground">Complete the {assessment.title} assessment to generate your personal report.</p>
-        <Link href={`/assessments/${code}/take`} className="rounded-full bg-foreground px-6 py-3 font-medium text-background">Begin assessment</Link>
+        <button type="button" onClick={startFreshAssessment} disabled={starting} aria-busy={starting} className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 font-medium text-background disabled:opacity-70">
+          {starting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Preparing assessment…
+            </>
+          ) : (
+            "Begin assessment"
+          )}
+        </button>
+        {startError ? <p className="text-xs text-destructive" role="alert">{startError}</p> : null}
       </section>
     )
   }
@@ -431,7 +362,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const previousPoint = historyReady ? historyPoints[historyPoints.length - 2] : null
   const historyLabels = Object.fromEntries(vizDims.map((dim) => [dim.key, dim.label]))
 
-  const normalizeDimensionKey = (key: string) => key.toLowerCase().replace(/[-\s]+/g, "_")
   const isCognitive = !!result.correct
   const isIQ = assessment.slug === "logical-reasoning" && !!result.iq
   const weightedScore = Number(result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0)
@@ -447,6 +377,25 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const aiFriendNote = typeof aiReport?.friend_note === "string" ? aiReport.friend_note.trim() : ""
   const summary = aiFriendNote || (isIQ ? friendNoteFallback(assessment.title, top?.label, bottom?.label) : "")
   const shortDescription = (aiReport?.short_description as string | undefined) || ""
+
+  const completionMeta = result.iq?.overall ?? moduleResult?.overall ?? null
+  const questionList = Array.isArray(result.questions) ? result.questions : []
+  const completionTotal = Number(
+    completionMeta?.total_questions ??
+      (questionList.length ? questionList.length : perQuestion.length),
+  )
+  const completionUnanswered = (() => {
+    if (completionMeta?.unanswered != null) return Number(completionMeta.unanswered)
+    if (questionList.length) {
+      const answersMap = result.answers ?? {}
+      return questionList.filter((item: any) => {
+        const v = answersMap[item?.number] ?? answersMap[String(item?.number)]
+        return v == null || String(v).trim() === ""
+      }).length
+    }
+    if (perQuestion.length) return perQuestion.filter((item: any) => item?.user_answer == null || String(item.user_answer).trim() === "").length
+    return 0
+  })()
 
   const fallbackKey = top?.key && IQ_FALLBACK_ARCHETYPES[top.key] ? top.key : "logical_reasoning"
   const fallbackArchetype = IQ_FALLBACK_ARCHETYPES[fallbackKey]
@@ -468,18 +417,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     resonance: `Oh ig ${fallbackFigure.name} fits u as a vibe because of how u answered${rawDigest ? ` (like ${rawDigest})` : ""}. U're a bit of a mixed bag here with ${leadLabel} showing up more, and that's what makes ${fallbackFigure.name}'s world in ${fallbackFigure.role.toLowerCase()} such a fun match.`,
     disclaimer: "Historical illustration only; not evidence of similarity, diagnosis, or endorsement.",
   }
-  const archetypeResonance =
-    archetype.resonance ||
-    archetype.guide_why ||
-    archetype.relative_note ||
-    archetype.description ||
-    ""
-  const historicalResonance =
-    historical.resonance ||
-    historical.guide_why ||
-    historical.connection ||
-    historical.story ||
-    ""
 
   const radarData = vizDims.map((dim) => ({
     label: dim.label,
@@ -575,53 +512,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     </div>
   )
 
-  const identitySection = (archetype || historical) ? (
-    <section aria-labelledby="identity-title" className="grid gap-5 lg:grid-cols-2">
-      {archetype ? (
-        <motion.article initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="viz-card group h-full overflow-hidden rounded-3xl bg-card">
-          <div className="grid h-full gap-0 md:min-h-[420px] md:grid-cols-[minmax(0,240px)_1fr]">
-            <div className="relative h-full min-h-[300px] overflow-hidden bg-[color:var(--module-soft)]">
-              <IdentityImage src={archetype.image_url} names={[archetype.image_query, archetype.name]} alt={archetype.name || "Archetype"} seed={assessment.seed + 11} className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" />
-              <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
-            </div>
-            <div className="flex h-full flex-col gap-3 p-6 md:p-7">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Your archetype{archetype.theme ? ` · ${archetype.theme}` : ""}</p>
-              <h2 id="identity-title" className="text-3xl font-semibold tracking-tight">{archetype.name}</h2>
-              {archetype.tagline ? <p className="text-base font-medium" style={{ color: viz.accent }}>{archetype.tagline}</p> : null}
-              {archetypeResonance ? (
-                <div className="mt-1 rounded-2xl bg-background/70 p-4">
-                  <p className="text-sm leading-relaxed text-foreground/90">{archetypeResonance}</p>
-                </div>
-              ) : null}
-              <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{archetype.disclaimer || "A symbolic narrative based on this attempt; not a validated personality type."}</p>
-            </div>
-          </div>
-        </motion.article>
-      ) : <div />}
-      {historical ? (
-        <motion.article initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="viz-card group h-full overflow-hidden rounded-3xl bg-card">
-          <div className="grid h-full gap-0 md:min-h-[420px] md:grid-cols-[minmax(0,240px)_1fr]">
-            <div className="relative h-full min-h-[300px] overflow-hidden bg-[color:var(--module-soft)]">
-              <IdentityImage src={historical.image_url} names={[historical.name]} alt={historical.name || "Historical figure"} seed={assessment.seed + 29} className="absolute inset-0 h-full w-full object-cover object-[50%_22%] grayscale-[12%] transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent" />
-              <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
-            </div>
-            <div className="flex h-full flex-col gap-3 p-6 md:p-7">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Historical lens{historical.role ? ` · ${historical.role}` : ""}</p>
-              <h3 className="text-3xl font-semibold tracking-tight">{historical.name}</h3>
-              {historicalResonance ? (
-                <div className="mt-1 rounded-2xl bg-background/70 p-4">
-                  <p className="text-sm leading-relaxed text-foreground/90">{historicalResonance}</p>
-                </div>
-              ) : null}
-              <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground/80">{historical.disclaimer || "Historical illustration only; not evidence of similarity, diagnosis, or endorsement."}</p>
-            </div>
-          </div>
-        </motion.article>
-      ) : <div />}
-    </section>
-  ) : null
+  const identitySection = <IdentitySection archetype={archetype} historical={historical} seed={assessment.seed} accent={viz.accent} soft={viz.soft} />
 
   const revealValue = isIQ
     ? Number(result.iq?.traitence_iq?.score ?? result.iq?.overall?.weighted_cognitive_score ?? result.overall ?? 0)
@@ -637,97 +528,17 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       </AnimatePresence>
       {isIQ ? <IQScaleHero iq={result.iq} /> : null}
 
-      {!isIQ ? (() => {
-        const score = Math.max(0, Math.min(100, Number(result.overall ?? 0)))
-        const ticks = [0, 25, 50, 75, 100]
-        return (
-          <motion.section
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-8"
-            aria-labelledby="score-hero-title"
-          >
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full opacity-20 blur-3xl" style={{ background: viz.accent }} />
-            <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-14">
-              <div className="shrink-0">
-                <p id="score-hero-title" className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Your score</p>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <motion.span
-                    className="text-6xl font-semibold tabular-nums tracking-tight md:text-7xl"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.1 }}
-                  >
-                    {Math.round(score)}
-                  </motion.span>
-                  <span className="text-base text-muted-foreground/70">/ 100</span>
-                </div>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                  {isCognitive
-                    ? `${result.correct?.right ?? 0} of ${result.correct?.total ?? 0} questions right — a snapshot of this attempt.`
-                    : "A snapshot across the dimensions measured in this assessment."}
-                </p>
-              </div>
-              <div className="w-full lg:max-w-2xl">
-                <div className="mb-3 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-muted-foreground/60">
-                  <span>0</span>
-                  <span>100</span>
-                </div>
-                <div
-                  className="relative h-2 rounded-full bg-foreground/[0.06]"
-                  role="img"
-                  aria-label={`Your score ${score.toFixed(0)} out of 100`}
-                >
-                  <motion.div
-                    className="absolute inset-y-0 left-0 rounded-full"
-                    style={{ background: `linear-gradient(90deg, ${viz.accent}99, ${viz.accent})`, boxShadow: `0 0 20px ${viz.accent}33` }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${score}%` }}
-                    transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.2 }}
-                  />
-                  {ticks.slice(1, -1).map((tick) => (
-                    <span
-                      key={tick}
-                      className="absolute top-1/2 size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-background/90"
-                      style={{ left: `${tick}%` }}
-                    />
-                  ))}
-                  <motion.div
-                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                    initial={{ left: "0%", opacity: 0 }}
-                    animate={{ left: `${score}%`, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.25 }}
-                  >
-                    <div className="relative">
-                      <div className="absolute -inset-2 rounded-full opacity-20 blur-sm" style={{ background: viz.accent }} />
-                      <div className="relative size-4 rounded-full border-[3px] border-card shadow-[0_1px_8px_rgba(0,0,0,0.14)]" style={{ background: viz.accent }} />
-                    </div>
-                  </motion.div>
-                </div>
-                <div className="relative mt-3 flex justify-between px-0.5 text-[11px] tabular-nums text-muted-foreground/60">
-                  {ticks.map((tick) => <span key={tick}>{tick}</span>)}
-                </div>
-                {(top?.label || (bottom?.label && bottom.label !== top?.label)) ? (
-                  <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-                    {top?.label ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span className="size-1.5 rounded-full" style={{ background: viz.accent }} />
-                        Leading area <span className="font-medium text-foreground">{top.label}</span>
-                      </span>
-                    ) : null}
-                    {bottom?.label && bottom.label !== top?.label ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span className="size-1.5 rounded-full bg-muted-foreground/35" />
-                        Room to grow <span className="font-medium text-foreground">{bottom.label}</span>
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </motion.section>
-        )
-      })() : null}
+      {!isIQ ? (
+        <ScoreSnapshotCard
+          score={Number(result.overall ?? 0)}
+          accent={viz.accent}
+          isCognitive={isCognitive}
+          rightCount={result.correct?.right ?? 0}
+          totalCount={result.correct?.total ?? 0}
+          topLabel={top?.label}
+          bottomLabel={bottom?.label}
+        />
+      ) : null}
 
       <motion.section initial="hidden" animate="show" className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
@@ -742,9 +553,11 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
             {summary ? (
               <motion.p variants={rise} custom={2} className="text-pretty text-lg leading-relaxed text-muted-foreground">{summary}</motion.p>
             ) : null}
-            {aiReport?.timing_note && (
-              <motion.p variants={rise} custom={3} className="text-pretty text-sm leading-relaxed text-muted-foreground/80">{aiReport.timing_note}</motion.p>
-            )}
+            {completionUnanswered > 0 ? (
+              <motion.p variants={rise} custom={3} className="text-pretty text-sm font-medium leading-relaxed text-muted-foreground">
+                You skipped {completionUnanswered} of {completionTotal > 0 ? completionTotal : completionUnanswered} {completionUnanswered === 1 ? "question" : "questions"} (left unanswered); skipped questions didn&apos;t add points.
+              </motion.p>
+            ) : null}
           </div>
           <motion.div variants={rise} custom={3} className="flex justify-center">
             <ScoreRing
@@ -839,58 +652,9 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               <p className="max-w-2xl leading-relaxed text-muted-foreground">What each score suggests about how you tend to operate, possible blind spots, and practical steps to develop or manage it.</p>
             </div>
             <div className="flex flex-col gap-5">
-              {sorted.map((d, i) => {
-                const aiDim = reportDims.find(
-                  (x: any) =>
-                    x.domain === d.key ||
-                    (x.label && normalizeDimensionKey(x.label) === normalizeDimensionKey(d.label)),
-                )
-                const meaning = aiDim?.meaning
-                const tendencies = aiDim?.behavioral_tendencies
-                const blindSpots = aiDim?.potential_blind_spots
-                const implications = aiDim?.professional_personal_implications
-                const exercises = aiDim?.development_exercises
-                const exerciseLabel =
-                  d.orientation === "negative"
-                    ? "Management practices"
-                    : d.orientation === "neutral"
-                      ? "Ways to experiment"
-                      : "Development exercises"
-                return (
-                  <motion.article key={d.key} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 2) * 0.08, type: "spring", stiffness: 140, damping: 20 }} className="flex flex-col gap-5 rounded-3xl bg-card p-6 md:p-8">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="relative flex size-11 items-center justify-center">
-                          <MorphBlob seed={assessment.seed + i * 13} duration={7 + i} className="absolute inset-0 size-11" />
-                          <span className="relative text-sm font-semibold tabular-nums">{Math.round(d.score)}</span>
-                        </span>
-                        <h3 className="text-lg font-semibold">{d.label}</h3>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {d.orientation === "neutral" ? (
-                          <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground">Preference</span>
-                        ) : d.orientation === "negative" ? (
-                          <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground">Manage</span>
-                        ) : null}
-                        <span className={cn("rounded-full px-3 py-1 text-xs font-medium", d.band === "high" && "bg-primary text-primary-foreground", d.band === "balanced" && "bg-muted text-foreground", d.band === "low" && "border border-border text-muted-foreground")}>{BAND_LABEL[d.band as keyof typeof BAND_LABEL] ?? d.band}</span>
-                      </div>
-                    </div>
-                    <div className="grid gap-5 md:grid-cols-2">
-                      <DimensionField title="What it means" text={meaning} />
-                      <DimensionField title="Behavioural tendencies" text={tendencies} />
-                      <DimensionField title="Possible blind spots" text={blindSpots} />
-                      <DimensionField title="Professional & personal implications" text={implications} />
-                    </div>
-                    <div className="flex gap-3 rounded-2xl bg-background p-4">
-                      <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                      <div className="flex flex-col gap-1">
-                        <p className="text-sm font-medium">{exerciseLabel}</p>
-                        <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{exercises}</p>
-                      </div>
-                    </div>
-                  </motion.article>
-                )
-              })}
+              {sorted.map((d, i) => (
+                <DetailedDimensionCard key={d.key} d={d} reportDims={reportDims} seed={assessment.seed} index={i} />
+              ))}
             </div>
           </section>
 
@@ -937,6 +701,21 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         </>
       )}
 
+      <ReportCertificate assessment={assessment} result={result} />
+
+      <div className="flex flex-col items-center gap-2.5" data-print-hide>
+        <button
+          type="button"
+          onClick={handleGetCertificate}
+          disabled={certDownloading}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-black px-8 py-3.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-70"
+        >
+          {certDownloading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+          {certDownloading ? "Preparing certificate…" : "Get certificate"}
+        </button>
+        {certError ? <p className="text-xs font-medium text-red-600">{certError}</p> : null}
+      </div>
+
       <section className="flex flex-col items-center gap-4 rounded-3xl bg-card p-6 text-center md:p-8" data-print-hide aria-labelledby="rate-title">
         <h2 id="rate-title" className="text-2xl font-semibold tracking-tight">
           {ratingSaved ? "Thanks for rating" : "Rate your experience"}
@@ -944,23 +723,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         {ratingStars("lg")}
         {ratingSaved ? <p className="text-sm text-muted-foreground">Your rating was saved.</p> : null}
       </section>
-
-      <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" data-print-hide>
-        <div className="flex flex-wrap gap-3">
-          <Link href={`/assessments/${code}/take`} onClick={() => clearProgress(assessment.slug)} className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 font-medium text-background">
-            <RotateCcw className="size-4" aria-hidden="true" /> Retake assessment
-          </Link>
-          <button type="button" onClick={handleSavePdf} disabled={pdfDownloading} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 font-medium transition-colors hover:border-foreground/40 disabled:opacity-60">
-            <Printer className="size-4" aria-hidden="true" /> {pdfDownloading ? "Preparing PDF…" : "Save as PDF"}
-          </button>
-          <button type="button" onClick={handleSaveCertificate} disabled={certDownloading} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 font-medium transition-colors hover:border-foreground/40 disabled:opacity-60">
-            <Award className="size-4" aria-hidden="true" /> {certDownloading ? "Preparing certificate…" : "Get certificate"}
-          </button>
-        </div>
-        <Link href="/assessments" className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">Explore more assessments <ArrowRight className="size-4" aria-hidden="true" /></Link>
-      </section>
-      {pdfError ? <p className="text-center text-sm text-destructive" role="alert">{pdfError}</p> : null}
-      {certError ? <p className="text-center text-sm text-destructive" role="alert">{certError}</p> : null}
 
       {ratingModalOpen && !ratingSaved ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5" role="dialog" aria-modal="true" aria-labelledby="rating-modal-title">
@@ -987,12 +749,3 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   )
 }
 
-function DimensionField({ title, text }: { title: string; text?: string | null }) {
-  if (!text) return null
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
-      <p className="text-pretty text-sm leading-relaxed">{text}</p>
-    </div>
-  )
-}

@@ -13,6 +13,7 @@ import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
 import { AssessmentBreak } from "./assessment-break"
 import { LikertScale } from "./likert-scale"
+import { EndEarlyModal } from "./end-early-modal"
 
 type Q = {
   number: number
@@ -61,6 +62,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
   const [dir, setDir] = useState(1)
   const [submitting, setSubmitting] = useState(false)
   const [submitErr, setSubmitErr] = useState<string | null>(null)
+  const [endEarlyOpen, setEndEarlyOpen] = useState(false)
   const [phase, setPhase] = useState<"questions" | "break">("questions")
   const [breakDone, setBreakDone] = useState(false)
   const enteredAt = useRef<number>(Date.now())
@@ -134,7 +136,17 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
   useEffect(() => () => clearTimeout(advanceTimer.current), [])
   useEffect(() => { advancingRef.current = false; setInput(answers[q?.number ?? -1] ?? ""); enteredAt.current = Date.now() }, [q?.number])
 
-  const answeredCount = useMemo(() => Object.keys(answers).length, [answers])
+  const answeredCount = useMemo(() => Object.values(answers).filter((v) => String(v ?? "").trim() !== "").length, [answers])
+  const draftAnsweredCount = useMemo(() => {
+    const next = { ...answers }
+    if (q) {
+      const val = scaleOptions
+        ? scaleOptions.includes(answers[q.number] ?? "") ? answers[q.number] : ""
+        : q.options?.length ? (answers[q.number] ?? "") : input.trim()
+      if (val) next[q.number] = val
+    }
+    return Object.values(next).filter((v) => String(v ?? "").trim() !== "").length
+  }, [answers, input, q, scaleOptions])
   const recordTime = (num: number) => {
     const delta = Math.max(0, (Date.now() - enteredAt.current) / 1000)
     setTimes((prev) => ({ ...prev, [num]: Math.round(((prev[num] || 0) + delta) * 10) / 10 }))
@@ -181,8 +193,54 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     }
   }
 
+  const openEndEarly = useCallback(() => {
+    if (!q || submitting || phase !== "questions") return
+    clearTimeout(advanceTimer.current)
+    advancingRef.current = false
+    recordTime(q.number)
+    enteredAt.current = Date.now()
+    setEndEarlyOpen(true)
+  }, [q, submitting, phase])
+
+  const closeEndEarly = useCallback(() => {
+    setEndEarlyOpen(false)
+    enteredAt.current = Date.now()
+  }, [])
+
+  const buildPartialPayload = () => {
+    const finalAnswers = { ...answers }
+    if (q) {
+      const val = scaleOptions
+        ? scaleOptions.includes(answers[q.number] ?? "") ? answers[q.number] : ""
+        : q.options?.length ? (answers[q.number] ?? "") : input.trim()
+      if (val) finalAnswers[q.number] = val
+    }
+    return { finalAnswers, finalTimes: { ...times } }
+  }
+
+  const handleEndEarlySaveAndExit = () => {
+    const { finalAnswers, finalTimes } = buildPartialPayload()
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({ answers: finalAnswers, index }))
+      window.localStorage.setItem(timeKey, JSON.stringify(finalTimes))
+    } catch {}
+    saveProgress(slug, { answers: finalAnswers as any, index, updatedAt: Date.now() })
+    setEndEarlyOpen(false)
+    router.push("/assessments")
+  }
+
+  const handleEndEarlyProceed = () => {
+    const { finalAnswers, finalTimes } = buildPartialPayload()
+    clearTimeout(advanceTimer.current)
+    advancingRef.current = false
+    setEndEarlyOpen(false)
+    setAnswers(finalAnswers)
+    setTimes(finalTimes)
+    void finish(finalAnswers, finalTimes)
+  }
+
   const advance = useCallback((selectedVal?: string) => {
-    if (!q || submitting || phase !== "questions" || advancingRef.current) return
+    if (!q || submitting || endEarlyOpen || phase !== "questions" || advancingRef.current) return
     advancingRef.current = true
     const val = selectedVal ?? (scaleOptions
       ? scaleOptions.includes(answers[q.number] ?? "") ? answers[q.number] : ""
@@ -204,16 +262,16 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
       if (index + 1 >= total) { void finish(nextAnswers, nextTimes); return }
       setDir(1); setIndex((i) => i + 1)
     }, 280)
-  }, [q, submitting, phase, answers, input, times, slug, index, total, breakDone, user, finish, scaleOptions])
+  }, [q, submitting, endEarlyOpen, phase, answers, input, times, slug, index, total, breakDone, user, finish, scaleOptions])
   const goNext = useCallback(() => advance(), [advance])
   const goBack = useCallback(() => {
-    if (phase !== "questions") return
+    if (phase !== "questions" || endEarlyOpen) return
     const wasAdvancing = advancingRef.current
     clearTimeout(advanceTimer.current)
     advancingRef.current = false
     if (q && !wasAdvancing) recordTime(q.number)
     setDir(-1); setIndex((i) => Math.max(0, i - 1))
-  }, [phase, q])
+  }, [phase, endEarlyOpen, q])
   const resumeAfterBreak = () => {
     setBreakDone(true)
     setPhase("questions")
@@ -230,7 +288,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (loading || err || submitting || !q || phase !== "questions") return
+      if (loading || err || submitting || endEarlyOpen || !q || phase !== "questions") return
       const target = e.target as HTMLElement
       if (target.tagName === "TEXTAREA" || target.tagName === "INPUT") return
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -248,7 +306,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [loading, err, submitting, q, phase, currentAnswered, goNext, goBack, scaleOptions, advance])
+  }, [loading, err, submitting, endEarlyOpen, q, phase, currentAnswered, goNext, goBack, scaleOptions, advance])
 
   const words = (q?.question || "").split(" ")
 
@@ -334,7 +392,7 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
               ) : (
                 <div className="relative w-full overflow-hidden rounded-3xl border border-border bg-card focus-within:border-foreground/40">
                   <label className="block px-5 pt-4 text-xs font-medium text-muted-foreground">Type your answer</label>
-                  <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && input.trim()) goNext() }} autoFocus placeholder="Your answer"
+                  <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && input.trim() && !endEarlyOpen) goNext() }} autoFocus placeholder="Your answer"
                     className="block w-full bg-transparent px-5 pb-5 pt-3 text-xl md:text-2xl font-medium tracking-wide outline-none placeholder:text-muted-foreground/50" />
                 </div>
               )}
@@ -358,13 +416,31 @@ export function ModuleRunner({ code, name, slug }: { code: string; name: string;
                 ? "Press 1\u20139 or A\u2013F to answer \u00B7 advances automatically"
                 : "Type your answer \u00B7 Enter to continue"}
         </p>
-        {!loading && !err && !(scaleOptions || q?.options?.length) && (
-          <motion.button type="button" onClick={goNext} disabled={!currentAnswered || submitting} whileTap={{ scale: 0.96 }}
-            className={cn("flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all disabled:opacity-30", index + 1 === total && currentAnswered ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>
-            {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
-          </motion.button>
+        {!loading && !err && (
+          <div className="flex items-center gap-2">
+            {!(scaleOptions || q?.options?.length) && (
+              <motion.button type="button" onClick={goNext} disabled={!currentAnswered || submitting || endEarlyOpen} whileTap={{ scale: 0.96 }}
+                className={cn("flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all disabled:opacity-30", index + 1 === total && currentAnswered ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>
+                {submitting ? "Preparing report..." : index + 1 === total ? "Finish" : "Next"} {index + 1 === total ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
+              </motion.button>
+            )}
+            <button type="button" onClick={openEndEarly} disabled={submitting || phase !== "questions"}
+              className="cursor-pointer rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-30">
+              End Early
+            </button>
+          </div>
         )}
       </footer>
+
+      <EndEarlyModal
+        open={endEarlyOpen}
+        answeredCount={draftAnsweredCount}
+        total={total}
+        submitting={submitting}
+        onClose={closeEndEarly}
+        onSaveAndExit={handleEndEarlySaveAndExit}
+        onProceed={handleEndEarlyProceed}
+      />
 
       {phase === "break" && <AssessmentBreak moduleName={name} onContinue={resumeAfterBreak} />}
 

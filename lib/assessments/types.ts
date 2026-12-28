@@ -31,7 +31,7 @@ export interface Assessment {
   category: CategoryId
   tagline: string
   description: string
-  basis: string
+  basis?: string
   minutes: number
   seed: number
   dimensions: Dimension[]

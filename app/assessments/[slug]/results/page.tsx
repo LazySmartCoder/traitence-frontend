@@ -5,6 +5,7 @@ import { ResultsGate } from "@/components/results/results-gate"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 import { getAssessment } from "@/lib/assessments"
 import { MODULES, slugFromParam } from "@/lib/module-codes"
+import "@/app/certificate/certificate.css"
 
 export function generateStaticParams() {
   return MODULES.flatMap((m) => [{ slug: m.code }, { slug: m.slug }])

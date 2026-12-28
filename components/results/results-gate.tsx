@@ -1,18 +1,23 @@
 "use client"
 
 import { motion, useReducedMotion } from "motion/react"
-import { ArrowRight, BadgeCheck, FileText, Loader2, Lock, Sparkles, TrendingUp } from "lucide-react"
+import { BadgeCheck, FileText, Loader2, Lock, Sparkles, TrendingUp } from "lucide-react"
 import Image from "next/image"
 import { useEffect, useState, type ReactNode } from "react"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { useAuth } from "@/lib/auth"
+import { moduleCodeForSlug } from "@/lib/module-codes"
 import { useReportDetail } from "@/lib/report-detail"
+import { buildVizDimensions, vizConfigFor } from "@/lib/report-viz"
 import { loadPaymentReceipt, useHydrated, useResult } from "@/lib/store"
 import { Checkout } from "@/components/checkout/checkout"
 import { SessionGate } from "@/components/auth/session-gate"
 import { MorphBlob } from "@/components/morph-blob"
 import { PreferenceQuestionReview } from "@/components/results/preference-question-review"
 import { formatTimingFigure, ScoreRing } from "@/components/results/score-ring"
+import { DetailedDimensionCard } from "@/components/results/detailed-dimension-card"
+import { ScoreSnapshotCard } from "@/components/results/score-snapshot-card"
+import { TraitRadar } from "@/components/results/trait-radar"
 
 type GateStatus = "loading" | "allowed" | "locked"
 
@@ -44,7 +49,7 @@ function ResonanceMarquee() {
           A glimpse into your full report
         </span>
         <h2 id="resonance-title" className="text-balance text-3xl font-semibold tracking-tight md:text-5xl">
-          Who might spark a useful reflection?
+          Find out who you resonate with.
         </h2>
         <p className="max-w-2xl text-pretty text-base leading-relaxed text-background/70 md:text-lg">
           Unlock your report to see a symbolic archetype and a historical lens chosen for the relative pattern in this attempt, not a claim of similarity.
@@ -82,96 +87,6 @@ function ResonanceMarquee() {
             </div>
           ))}
         </motion.div>
-      </div>
-    </section>
-  )
-}
-
-function LockedGraphPreview({ dimensions, seed }: { dimensions: any[]; seed: number }) {
-  const bars = [...dimensions].sort((a, b) => (b?.score ?? 0) - (a?.score ?? 0)).slice(0, 6)
-  if (!bars.length) return null
-
-  const radius = 68
-  const points = bars
-    .map((dimension, index) => {
-      const angle = (Math.PI * 2 * index) / bars.length - Math.PI / 2
-      const value = Math.max(6, Math.min(100, Number(dimension?.score ?? 0)))
-      return `${(90 + Math.cos(angle) * radius * (value / 100)).toFixed(1)},${(90 + Math.sin(angle) * radius * (value / 100)).toFixed(1)}`
-    })
-    .join(" ")
-
-  return (
-    <section className="relative overflow-hidden rounded-3xl border border-border/70 bg-card/40 p-6 md:p-8" aria-labelledby="locked-graphs-title">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-10 size-72 opacity-25">
-        <MorphBlob seed={seed + 17} className="size-full" />
-      </div>
-      <div className="relative flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <span className="relative flex size-9 items-center justify-center">
-              <MorphBlob seed={seed + 23} className="absolute inset-0 size-9" />
-              <Lock className="relative size-4" aria-hidden="true" />
-            </span>
-            <h2 id="locked-graphs-title" className="text-2xl font-semibold tracking-tight md:text-3xl">Your data, visualised</h2>
-          </div>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            A preview of the radar, bars and response patterns waiting inside your full report.
-          </p>
-        </div>
-
-        <div className="relative grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-          <div aria-hidden="true" className="flex flex-col gap-3 opacity-55 blur-[0.5px]">
-            <p className="text-sm font-medium">Profile radar</p>
-            <svg viewBox="0 0 180 180" className="mx-auto h-56 w-full max-w-sm md:h-64">
-              {[0.3, 0.6, 1].map((scale) => (
-                <polygon
-                  key={scale}
-                  points={bars.map((_, index) => {
-                    const angle = (Math.PI * 2 * index) / bars.length - Math.PI / 2
-                    return `${(90 + Math.cos(angle) * radius * scale).toFixed(1)},${(90 + Math.sin(angle) * radius * scale).toFixed(1)}`
-                  }).join(" ")}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1"
-                  className="text-muted-foreground"
-                />
-              ))}
-              <polygon points={points} fill="var(--accent)" fillOpacity="0.7" stroke="var(--primary)" strokeWidth="2" />
-            </svg>
-          </div>
-
-          <div aria-hidden="true" className="flex flex-col gap-3 opacity-55 blur-[0.5px]">
-            <p className="text-sm font-medium">Dimension bars</p>
-            <div className="flex flex-col gap-3 rounded-3xl bg-background p-5">
-              {bars.map((dimension, index) => (
-                <div key={dimension?.key ?? index} className="flex flex-col gap-1.5">
-                  <div className="h-2.5 w-1/2 rounded-full bg-muted-foreground/40" />
-                  <div className="h-2.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(8, Number(dimension?.score ?? 0))}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-card/20 via-card/75 to-card/95 px-4">
-            <div className="flex max-w-md flex-col items-center gap-3 rounded-3xl bg-card/90 p-5 text-center shadow-lg ring-1 ring-border/70 backdrop-blur-sm">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <Lock className="size-5" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="text-lg font-semibold">Unlock the full visual report</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  See the complete radar, dimension bars and response patterns with your scores.
-                </p>
-              </div>
-              <a href="#unlock-report" className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background">
-                ₹29 Unlock
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   )
@@ -268,24 +183,6 @@ function LockedReportCertificatePreview({
               </div>
             </div>
           </div>
-
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-card/20 via-card/75 to-card/95 px-4">
-            <div className="flex max-w-md flex-col items-center gap-3 rounded-3xl bg-card/90 p-5 text-center shadow-lg ring-1 ring-border/70 backdrop-blur-sm">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <Lock className="size-5" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="text-lg font-semibold">Unlock your certificate & report</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Download a LinkedIn-ready certificate and the complete report for this assessment.
-                </p>
-              </div>
-              <a href="#unlock-report" className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background">
-                ₹29 Unlock
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -369,9 +266,28 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     typeof result?.completedAt === "number"
       ? new Date(result.completedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
       : null
+  const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
+  const viz = vizConfigFor(code)
+  const reportDims = result?.report?.dimensions ?? []
+  const vizDims = buildVizDimensions(dims, reportDims, result?.report?.parameters ?? [], code)
+  const radarData = vizDims.map((dim) => ({ label: dim.label, score: dim.score }))
+  const sortedVizDims = [...vizDims].sort((a, b) => b.score - a.score)
+
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-6 pb-10 md:gap-10 md:pt-8 md:pb-16">
+      {!isIQ ? (
+        <ScoreSnapshotCard
+          score={Number(result?.overall ?? 0)}
+          accent={viz.accent}
+          isCognitive={isCognitive}
+          rightCount={result?.correct?.right ?? 0}
+          totalCount={result?.correct?.total ?? 0}
+          topLabel={sortedVizDims[0]?.label}
+          bottomLabel={sortedVizDims[sortedVizDims.length - 1]?.label}
+        />
+      ) : null}
+
       <section className="relative overflow-hidden rounded-3xl bg-card p-6 md:p-12" aria-labelledby="locked-report-title">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-96 opacity-50">
           <MorphBlob seed={assessment.seed + 3} className="size-full" />
@@ -385,9 +301,6 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
               Your {assessment.title} report
             </h1>
             <p className="text-pretty text-lg leading-relaxed text-muted-foreground">{summary}</p>
-            {typeof result?.report?.timing_note === "string" && result.report.timing_note ? (
-              <p className="text-pretty text-sm leading-relaxed text-muted-foreground/80">{result.report.timing_note}</p>
-            ) : null}
           </div>
           <div className="flex justify-center">
             <ScoreRing
@@ -403,16 +316,57 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
 
       <ResonanceMarquee />
 
+      {radarData.length >= 3 ? (
+        <section className="flex flex-col gap-2 rounded-3xl bg-card p-6" aria-labelledby="locked-dimension-map-title">
+          <h2 id="locked-dimension-map-title" className="text-xl font-semibold tracking-tight">Dimension map</h2>
+          <p className="text-sm text-muted-foreground">Each axis runs from 0 at the centre to 100 at the edge.</p>
+          <div className="relative overflow-hidden rounded-2xl">
+            <TraitRadar data={radarData} accent={viz.accent} soft={viz.soft} />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 backdrop-blur-[6px]"
+              style={{
+                maskImage: "linear-gradient(to bottom, transparent 30%, black 88%)",
+                WebkitMaskImage: "linear-gradient(to bottom, transparent 30%, black 88%)",
+              }}
+            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-card to-transparent" />
+          </div>
+        </section>
+      ) : null}
+
+      {sortedVizDims.length ? (
+        <section aria-labelledby="locked-detail-title" className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h2 id="locked-detail-title" className="text-3xl font-semibold tracking-tight">Detailed report</h2>
+            <p className="max-w-2xl leading-relaxed text-muted-foreground">
+              What each score suggests about how you tend to operate, possible blind spots, and practical steps to develop or manage it.
+            </p>
+          </div>
+          <div className="relative overflow-hidden rounded-3xl">
+            <DetailedDimensionCard d={sortedVizDims[0]} reportDims={reportDims} seed={assessment.seed} index={0} />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 backdrop-blur-[6px]"
+              style={{
+                maskImage: "linear-gradient(to bottom, transparent 20%, black 80%)",
+                WebkitMaskImage: "linear-gradient(to bottom, transparent 20%, black 80%)",
+              }}
+            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background to-transparent" />
+          </div>
+        </section>
+      ) : null}
+
+      <LockedReportCertificatePreview assessment={assessment} seed={assessment.seed} score={ringValue} />
+
       <PreferenceQuestionReview
         insights={result?.report?.question_insights ?? []}
         questions={result?.questions ?? []}
         answers={result?.answers ?? {}}
         previewCount={5}
+        isIQ={isIQ}
       />
-
-      <LockedGraphPreview dimensions={dims} seed={assessment.seed} />
-
-      <LockedReportCertificatePreview assessment={assessment} seed={assessment.seed} score={ringValue} />
 
       <section className="overflow-hidden rounded-3xl bg-foreground p-6 text-background md:p-10">
         <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">

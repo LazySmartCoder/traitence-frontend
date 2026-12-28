@@ -46,7 +46,7 @@ export function ReviewsCarousel() {
     <section
       id="reviews-carousel"
       aria-labelledby="reviews-carousel-title"
-      className="relative overflow-hidden bg-background py-12 sm:py-16 md:py-24"
+      className="relative overflow-hidden bg-card py-12 sm:py-16 md:py-24"
     >
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-5 px-5 md:flex-row md:items-end md:justify-between md:gap-8">
@@ -97,7 +97,7 @@ export function ReviewsCarousel() {
             <article
               key={review.name}
               data-review-card
-              className="w-[min(78vw,22rem)] shrink-0 snap-start rounded-[2rem] border border-border/70 bg-card p-2.5 shadow-[0_24px_70px_-24px_rgba(20,24,21,0.28)] sm:w-[22rem]"
+              className="w-[min(78vw,22rem)] shrink-0 snap-start rounded-[2rem] bg-background p-2.5 sm:w-[22rem]"
             >
               <Portrait review={review} index={i} compact />
 
@@ -139,7 +139,7 @@ export function ReviewsCarousel() {
                   {review.tags.map((tag) => (
                     <li
                       key={tag}
-                      className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground"
+                      className="rounded-full border border-border/70 bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground"
                     >
                       {tag}
                     </li>

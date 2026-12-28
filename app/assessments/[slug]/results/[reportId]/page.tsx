@@ -7,6 +7,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-header"
 import { getAssessment } from "@/lib/assessments"
 import { ReportDetailProvider } from "@/lib/report-detail"
 import { slugFromParam } from "@/lib/module-codes"
+import "@/app/certificate/certificate.css"
 
 export const dynamic = "force-dynamic"
 

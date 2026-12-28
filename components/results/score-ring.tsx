@@ -6,10 +6,16 @@ import { useEffect, useRef } from "react"
 export function formatTimingFigure(value: unknown): string | null {
   const seconds = Number(value)
   if (!Number.isFinite(seconds) || seconds <= 0) return null
-  if (seconds < 60) return `${Number(Math.max(0.1, seconds).toFixed(1))}s`
-  const minutes = Math.floor(seconds / 60)
-  const rest = Math.round(seconds % 60)
-  return rest ? `${minutes}m ${rest}s` : `${minutes}m`
+  const totalSeconds = Math.round(seconds)
+  if (totalSeconds < 60) return `${Number(Math.max(0.1, seconds).toFixed(1))}s`
+  if (totalSeconds < 3600) {
+    const minutes = Math.floor(totalSeconds / 60)
+    const rest = totalSeconds % 60
+    return rest ? `${minutes}m ${rest}s` : `${minutes}m`
+  }
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`
 }
 
 export function ScoreRing({

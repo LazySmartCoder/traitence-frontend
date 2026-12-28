@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, Lightbulb, Lock } from "lucide-react"
+import { ArrowRight, Check, Lightbulb, Lock } from "lucide-react"
 
 type Insight = {
   number?: number | string
@@ -39,11 +39,13 @@ export function PreferenceQuestionReview({
   questions = [],
   answers = {},
   previewCount,
+  isIQ = false,
 }: {
   insights?: Insight[]
   questions?: any[]
   answers?: Record<string, any>
   previewCount?: number
+  isIQ?: boolean
 }) {
   const rows: Insight[] = Array.isArray(insights) && insights.length
     ? insights
@@ -61,6 +63,28 @@ export function PreferenceQuestionReview({
   const limit = typeof previewCount === "number" && previewCount >= 0 && previewCount < rows.length ? previewCount : rows.length
   const visibleRows = rows.slice(0, limit)
   const lockedRows = rows.slice(limit)
+  const sharedBenefits = [
+    { title: "Verified certificate", desc: "Download your official Traitence certificate as a PDF to keep and share.", wide: false },
+    { title: "Post on LinkedIn & add to your résumé", desc: "Share your certificate on LinkedIn and list your result on your résumé as verified evidence of your skills — not just a claim.", wide: true },
+  ]
+  const benefits = [
+    ...(isIQ
+      ? [
+          { title: `All ${rows.length} question explanations`, desc: `Full interpretation for the remaining ${lockedRows.length} questions and every answer you gave.`, wide: false },
+          { title: "Skill-by-skill interpretation", desc: "Strengths, areas to grow and personalised recommendations for each thinking skill.", wide: false },
+          { title: "Domain & difficulty breakdown", desc: "Accuracy by difficulty level, reasoning profile and problem-solving consistency.", wide: false },
+          { title: "Memory performance", desc: "A closer look at how you handled recall and memory tasks.", wide: false },
+          { title: "Closer look at each question", desc: "Detailed question-level review and progress tracking across attempts.", wide: false },
+        ]
+      : [
+          { title: `All ${rows.length} question insights`, desc: `Full interpretation for the remaining ${lockedRows.length} questions — what each choice may say about you.`, wide: false },
+          { title: "Every dimension, explained", desc: "What your score means, behavioural tendencies, possible blind spots and work/personal impact.", wide: false },
+          { title: "Practical next steps", desc: "Tailored development exercises or management practices for each dimension.", wide: false },
+          { title: "Key patterns & interactions", desc: "How your dimensions combine in everyday life, plus specific “Try next” actions.", wide: false },
+          { title: "Profile snapshot & full charts", desc: "Your archetype and summary, plus score profile bars, trait spectrums and attempt progress.", wide: false },
+        ]),
+    ...sharedBenefits,
+  ]
 
   return (
     <section className="flex flex-col gap-4">
@@ -76,25 +100,56 @@ export function PreferenceQuestionReview({
         ))}
 
         {lockedRows.length ? (
-          <div className="relative max-h-64 overflow-hidden rounded-3xl">
-            <div aria-hidden="true" className="pointer-events-none select-none opacity-55 blur-[0.5px]">
-              <QuestionCard row={lockedRows[0]} />
+          <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-card/40 p-4 sm:p-6 md:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-30 blur-md">
+              <div className="flex flex-col gap-4 p-4">
+                {lockedRows.slice(0, 2).map((row, i) => (
+                  <QuestionCard key={`bg-${row.number ?? i}`} row={row} />
+                ))}
+              </div>
             </div>
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-card/20 via-card/75 to-card px-4 py-6">
-              <div className="flex max-w-md flex-col items-center gap-3 rounded-3xl bg-card/90 p-5 text-center shadow-lg ring-1 ring-border/70 backdrop-blur-sm">
+            <div className="relative mx-auto flex max-w-2xl flex-col gap-5 rounded-3xl bg-card/95 p-6 shadow-lg ring-1 ring-border/70 backdrop-blur-md md:p-8">
+              <div className="flex flex-col items-center gap-3 text-center">
                 <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <Lock className="size-5" aria-hidden="true" />
                 </span>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-lg font-semibold">Unlock the remaining {lockedRows.length} questions</h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    See the full interpretation and guidance for every answer in this report.
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-xl font-semibold tracking-tight md:text-2xl">Unlock your full report — everything included</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
+                    Get the interpretation for the remaining {lockedRows.length} questions, plus every insight and tool in your complete report.
                   </p>
                 </div>
-                <a href="#unlock-report" className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background">
-                  ₹29 Unlock
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </a>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {benefits.map((item) => (
+                  <li key={item.title} className={item.wide ? "flex items-start gap-2.5 rounded-2xl bg-background/80 p-3.5 sm:col-span-2" : "flex items-start gap-2.5 rounded-2xl bg-background/80 p-3.5"}>
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Check className="size-3" aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-sm font-medium">{item.title}</span>
+                      <span className="text-xs leading-relaxed text-muted-foreground">{item.desc}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-col items-center gap-3 pt-1 text-center">
+                <p className="text-xs text-muted-foreground">Understand your blind spots · Grow with practical steps · Share verified proof</p>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href="#unlock-report"
+                    className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90"
+                  >
+                    ₹29 Unlock full report
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </a>
+                  <a
+                    href="#unlock-report"
+                    className="inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background px-6 py-3 text-sm font-medium text-foreground transition-colors hover:border-foreground/50"
+                  >
+                    Unlock for free
+                  </a>
+                </div>
               </div>
             </div>
           </div>

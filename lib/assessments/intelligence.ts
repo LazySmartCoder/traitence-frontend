@@ -96,7 +96,6 @@ export const intelligence = [
     seed: 2,
     tagline: "Uncover the psychological patterns behind your thoughts, coping mechanisms, emotional tendencies and inner world.",
     description: "Uncover the psychological patterns behind your thoughts, coping mechanisms, emotional tendencies and inner world.",
-    basis: "Based on the imported Traitence psychological profile item bank.",
     dimensions: [
       {
         key: "cognitive-flexibility",

@@ -127,7 +127,9 @@ export default async function AssessmentIntro({ params }: { params: Promise<{ sl
                 <li>Go with your first instinct — there are no right answers on trait questions.</li>
                 <li>Progress saves automatically on this device.</li>
               </ul>
-              <p className="mt-auto border-t border-background/15 pt-4 text-xs leading-relaxed text-background/60">{a.basis}</p>
+              {a.basis && (
+                <p className="mt-auto border-t border-background/15 pt-4 text-xs leading-relaxed text-background/60">{a.basis}</p>
+              )}
             </div>
           </section>
         </div>
