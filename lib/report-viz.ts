@@ -37,6 +37,14 @@ export const MODULE_VIZ: Record<string, ModuleVizConfig> = {
   LP: { ...SLATE },
   EM: { ...OLIVE },
   AM: { ...MOSS },
+  MI: { ...TEAL },
+  SS: { ...CLAY, emphasis: "bars" },
+  AC: { ...SLATE, emphasis: "bars" },
+  MD: { ...FOREST },
+  CE: { ...CLAY },
+  EC: { ...MOSS, emphasis: "bars" },
+  AU: { ...TEAL, emphasis: "spectrum" },
+  RF: { ...OLIVE, emphasis: "radar" },
 }
 
 export function vizConfigFor(code: string): ModuleVizConfig {
@@ -46,6 +54,9 @@ export function vizConfigFor(code: string): ModuleVizConfig {
 const NEGATIVE_DOMAINS: Record<string, string[]> = {
   PA: ["neuroticism"],
   DPT: ["strategic_manipulation", "entitlement_and_admiration", "callousness_and_disregard"],
+  SS: ["status_comparison", "external_validation"],
+  AU: ["approval_dependence"],
+  RF: ["avoidance_tendency"],
 }
 
 const NEUTRAL_DOMAINS: Record<string, string[]> = {
@@ -54,6 +65,10 @@ const NEUTRAL_DOMAINS: Record<string, string[]> = {
   AM: ["external_recognition_orientation"],
   PSY: ["uncertainty_comfort"],
   MR: ["flexible_goals"],
+  SS: ["recognition_orientation", "material_status"],
+  CE: ["comparison_sensitivity", "envy_awareness"],
+  AU: ["social_adaptation"],
+  RF: ["risk_tolerance", "fear_awareness"],
 }
 
 const BIPOLAR_DOMAINS: Record<string, string[]> = {

@@ -224,7 +224,7 @@ export function SiteHeader({ revealOnHeroScroll = false }: { revealOnHeroScroll?
           <motion.div variants={itemVariants} className="flex flex-col gap-2.5">
             <p className="px-1 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Explore</p>
             <Link href="/assessments" onClick={() => handleNavClick("/assessments")} className={rowClass}>
-              <NavRow icon={Compass} title="Assessments" description="20 free self-discovery tools" />
+              <NavRow icon={Compass} title="Assessments" description="50+ free self-discovery tools" />
             </Link>
             <Link href="/about" onClick={() => handleNavClick("/about")} className={rowClass}>
               <NavRow icon={Info} title="About" description="How Traitence works and why to trust it" />

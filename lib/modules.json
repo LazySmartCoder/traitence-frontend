@@ -118,5 +118,53 @@
     "name": "Are You Living the Life You Were Built For?",
     "code": "CLO",
     "slug": "values-compass"
+  },
+  {
+    "n": 21,
+    "name": "Are You a Good Person or Just Good at Looking Like One?",
+    "code": "MI",
+    "slug": "moral-intelligence"
+  },
+  {
+    "n": 22,
+    "name": "Do You Want to Be Successful or Just Look Successful?",
+    "code": "SS",
+    "slug": "success-status"
+  },
+  {
+    "n": 23,
+    "name": "Are You Full of Excuses or Actually Taking Responsibility?",
+    "code": "AC",
+    "slug": "accountability"
+  },
+  {
+    "n": 24,
+    "name": "Are You Man Enough to Define Manhood for Yourself?",
+    "code": "MD",
+    "slug": "manhood-definition"
+  },
+  {
+    "n": 25,
+    "name": "Can You Genuinely Be Happy When Someone Else Wins?",
+    "code": "CE",
+    "slug": "competitive-envy"
+  },
+  {
+    "n": 26,
+    "name": "Would You Betray Your Principles If Nobody Found Out?",
+    "code": "EC",
+    "slug": "ethical-consistency"
+  },
+  {
+    "n": 27,
+    "name": "How Much of Your Life Is Just an Act?",
+    "code": "AU",
+    "slug": "authenticity"
+  },
+  {
+    "n": 28,
+    "name": "Are You Playing Safe Because You're Wise or Because You're Afraid?",
+    "code": "RF",
+    "slug": "risk-fear"
   }
 ]

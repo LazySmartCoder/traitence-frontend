@@ -31,7 +31,7 @@ const STEPS: Step[] = [
     id: "assessments",
     line: (
       <>
-        <span className="text-primary">20+ assessments.</span> Five lenses into who you are.
+        <span className="text-primary">50+ assessments.</span> Five lenses into who you are.
       </>
     ),
   },

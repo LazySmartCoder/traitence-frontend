@@ -13,7 +13,7 @@ const TrendingAssessments = dynamic(() =>
 export const metadata: Metadata = {
   title: { absolute: "Traitence | Decode Yourself" },
   description:
-    "Traitence is a free self-discovery platform that helps you decode yourself. Take 20 research-informed assessments across intelligence, personality, psychology, behaviour and mental strength to understand how you think, feel, decide, connect and grow. Get clear, plain-language reports you can share on your résumé or LinkedIn — and let TraitenceAI guide your next step.",
+    "Traitence is a free self-discovery platform that helps you decode yourself. Take 50+ research-informed assessments across intelligence, personality, psychology, behaviour and mental strength to understand how you think, feel, decide, connect and grow. Get clear, plain-language reports you can share on your résumé or LinkedIn — and let TraitenceAI guide your next step.",
   keywords: [
     "Traitence",
     "decode yourself",

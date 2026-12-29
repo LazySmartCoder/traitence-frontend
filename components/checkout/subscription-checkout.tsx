@@ -4,7 +4,6 @@ import Link from "next/link"
 import { motion } from "motion/react"
 import {
   ArrowRight,
-  BadgeCheck,
   Check,
   Crown,
   Loader2,
@@ -41,7 +40,7 @@ interface SubscriptionResponse {
 }
 
 const PERKS = [
-  "All 20 assessments and their full reports",
+  "All 50+ assessments and their full reports",
   "TraitenceAI - chat through your results and next steps",
   "Question-by-question meaning for every answer",
   "Unlimited retakes and progress tracking",
@@ -290,7 +289,7 @@ export function SubscriptionCheckout() {
             </div>
 
             <div className="flex items-baseline gap-2 border-y border-border py-5">
-              <span className="text-5xl font-semibold tracking-tight">₹99</span>
+              <span className="text-5xl font-semibold tracking-tight">₹69</span>
               <span className="text-base text-muted-foreground">/month</span>
             </div>
 
@@ -306,7 +305,7 @@ export function SubscriptionCheckout() {
             </ul>
 
             <div className="rounded-2xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-              UPI Autopay or card. ₹99 auto-debits every month until you cancel - no lock-in.
+              UPI Autopay or card. ₹69 auto-debits every month until you cancel - no lock-in.
             </div>
           </div>
 
@@ -318,7 +317,7 @@ export function SubscriptionCheckout() {
               </div>
               <div className="flex items-baseline justify-between border-b border-border pb-4">
                 <span className="text-sm font-medium">Traitence Plus</span>
-                <span className="text-2xl font-semibold">₹99</span>
+                <span className="text-2xl font-semibold">₹69</span>
               </div>
 
               <label htmlFor="subscription-email" className="text-sm font-medium">Email address</label>
@@ -342,7 +341,7 @@ export function SubscriptionCheckout() {
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 font-medium text-background transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                {status === "verifying" ? "Confirming subscription..." : status === "awaiting" ? "Waiting for payment..." : status === "creating" ? "Starting payment..." : "Subscribe - ₹99/month"}
+                {status === "verifying" ? "Confirming subscription..." : status === "awaiting" ? "Waiting for payment..." : status === "creating" ? "Starting payment..." : "Subscribe - ₹69/month"}
                 {!busy && <ArrowRight className="size-4" aria-hidden="true" />}
               </button>
 
@@ -363,10 +362,6 @@ export function SubscriptionCheckout() {
                 <li className="flex items-center gap-2"><Lock className="size-4 shrink-0 text-primary" aria-hidden="true" /> Private &amp; never sold or shared</li>
               </ul>
             </form>
-
-            <div className="flex items-center justify-center gap-2 rounded-2xl bg-muted/60 px-4 py-3 text-xs text-muted-foreground">
-              <BadgeCheck className="size-4 shrink-0 text-primary" aria-hidden="true" /> Trusted by 12,000+ people across India
-            </div>
           </div>
         </div>
 

@@ -3,7 +3,7 @@ import { SubscriptionCheckout } from "@/components/checkout/subscription-checkou
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 const DESCRIPTION =
-  "Unlock Traitence Plus for ₹99 per month. Get every assessment and full report, TraitenceAI guidance, question-by-question meaning, unlimited retakes, progress tracking and shareable results. Cancel anytime."
+  "Unlock Traitence Plus for ₹69 per month. Get every assessment and full report, TraitenceAI guidance, question-by-question meaning, unlimited retakes, progress tracking and shareable results. Cancel anytime."
 
 export const metadata: Metadata = {
   title: "Subscription",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Subscription | Traitence",
-    description: "Unlock Traitence Plus - every assessment, full report and TraitenceAI guidance for ₹99 per month.",
+    description: "Unlock Traitence Plus - every assessment, full report and TraitenceAI guidance for ₹69 per month.",
     images: ["/assets/Logo/LogoCircle.png"],
   },
   robots: { index: true, follow: true },

@@ -1,6 +1,7 @@
 "use client"
 
 import { Geist_Mono } from "next/font/google"
+import type { Ref } from "react"
 
 import type { Assessment } from "@/lib/assessments"
 import { useAuth } from "@/lib/auth"
@@ -33,7 +34,7 @@ function resolveRecipientName(user: { name?: string | null; email?: string | nul
 
 const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "https://traitence.me").replace(/\/+$/, "")
 
-export function ReportCertificate({ assessment, result }: { assessment: Assessment; result: any }) {
+export function ReportCertificate({ assessment, result, cardRef }: { assessment: Assessment; result: any; cardRef?: Ref<HTMLElement> }) {
   const { user } = useAuth()
   const code = String(moduleCodeForSlug(assessment.slug) ?? assessment.slug).toUpperCase()
   const serverRecipient = typeof result?.recipientName === "string" ? result.recipientName.trim() : ""
@@ -67,6 +68,7 @@ export function ReportCertificate({ assessment, result }: { assessment: Assessme
     <section aria-label="Certificate of Completion" className="flex flex-col gap-4">
       <div className={`${geistMono.variable} w-full`} style={{ containerType: "inline-size" }}>
         <CertificateCard
+          cardRef={cardRef}
           recipientName={recipientName}
           assessmentName={assessmentFullName}
           statementDetail={

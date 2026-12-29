@@ -1,4 +1,5 @@
 import { behaviour } from "./behaviour"
+import { character } from "./character"
 import { intelligence } from "./intelligence"
 import { mentalStrength } from "./mental-strength"
 import { personality } from "./personality"
@@ -21,6 +22,7 @@ export const assessments: Assessment[] = [
   ...psychology,
   ...behaviour,
   ...mentalStrength,
+  ...character,
 ]
 
 export function getAssessment(slug: string) {

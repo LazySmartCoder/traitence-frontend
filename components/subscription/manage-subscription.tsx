@@ -13,7 +13,7 @@ const FREE_FEATURES = [
 ]
 
 const PLUS_FEATURES = [
-  "All 20 assessments and full reports",
+  "All 50+ assessments and full reports",
   "TraitenceAI guidance on your results",
   "Question-by-question meaning",
   "Unlimited retakes and progress tracking",
@@ -22,9 +22,9 @@ const PLUS_FEATURES = [
 ]
 
 const DUMMY_PURCHASES = [
-  { id: "TR-1042", item: "Traitence Plus (Monthly)", date: "Apr 2, 2026", amount: "₹99", status: "Paid" },
-  { id: "TR-1018", item: "Traitence Plus (Monthly)", date: "Mar 2, 2026", amount: "₹99", status: "Paid" },
-  { id: "TR-0991", item: "Traitence Plus (Monthly)", date: "Feb 2, 2026", amount: "₹99", status: "Paid" },
+  { id: "TR-1042", item: "Traitence Plus (Monthly)", date: "Apr 2, 2026", amount: "₹69", status: "Paid" },
+  { id: "TR-1018", item: "Traitence Plus (Monthly)", date: "Mar 2, 2026", amount: "₹69", status: "Paid" },
+  { id: "TR-0991", item: "Traitence Plus (Monthly)", date: "Feb 2, 2026", amount: "₹69", status: "Paid" },
 ]
 
 export function ManageSubscription() {
@@ -127,7 +127,7 @@ export function ManageSubscription() {
                 Plus plan
               </p>
               <p className="mt-2 text-3xl font-semibold tracking-tight">
-                ₹99<span className="text-base font-normal text-background/60">/month</span>
+                ₹69<span className="text-base font-normal text-background/60">/month</span>
               </p>
               <p className="mt-1 text-sm text-background/70">Full access to Traitence.</p>
             </div>

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const links = [
   { href: "/", label: "Homepage", description: "Back to the Traitence home page." },
-  { href: "/assessments", label: "Assessments", description: "Explore 20 free self-discovery assessments." },
+  { href: "/assessments", label: "Assessments", description: "Explore 50+ free self-discovery assessments." },
   { href: "/ai", label: "TraitenceAI", description: "Chat with your personal AI guide." },
   { href: "/articles", label: "Articles", description: "Guided deep dives into mental growth." },
   { href: "/reviews", label: "Reviews", description: "See what professionals say about Traitence." },

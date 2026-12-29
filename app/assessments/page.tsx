@@ -3,7 +3,7 @@ import { AssessmentExplorer } from "@/components/assessment-explorer"
 import { SiteFooter, SiteHeader } from "@/components/site-header"
 
 const DESCRIPTION =
-  "Explore 20 free, research-informed assessments on Traitence. Measure intelligence and cognitive ability, personality, psychology, behaviour and mental strength through puzzles, scales and real-life scenarios. Complete any test in minutes, get detailed reports with radar maps and dimension scores, and discover practical experiments to grow — no clinical diagnosis, just clear self-insight."
+  "Explore 50+ free, research-informed assessments on Traitence. Measure intelligence and cognitive ability, personality, psychology, behaviour and mental strength through puzzles, scales and real-life scenarios. Complete any test in minutes, get detailed reports with radar maps and dimension scores, and discover practical experiments to grow — no clinical diagnosis, just clear self-insight."
 
 export const metadata: Metadata = {
   title: "Assessments",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Assessments | Traitence",
     description:
-      "20 free, research-informed self-discovery assessments across intelligence, personality, psychology, behaviour and mental strength.",
+      "50+ free, research-informed self-discovery assessments across intelligence, personality, psychology, behaviour and mental strength.",
     images: ["/assets/Logo/LogoCircle.png"],
   },
   robots: { index: true, follow: true },

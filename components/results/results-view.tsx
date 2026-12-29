@@ -3,7 +3,8 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
 import { Download, Loader2, Star } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { toPng } from "html-to-image"
 
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { apiFetch } from "@/lib/api-client"
@@ -181,6 +182,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const [startError, setStartError] = useState<string | null>(null)
   const [certDownloading, setCertDownloading] = useState(false)
   const [certError, setCertError] = useState<string | null>(null)
+  const certificateRef = useRef<HTMLElement>(null)
   const storedResult = useResult(assessment.slug) as any
   const detail = useReportDetail()
   const result = detail ? detail.result : storedResult
@@ -211,32 +213,31 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   }, [code])
 
   const handleGetCertificate = async () => {
-    const reportUid = String(result?.reportUid || "").trim()
-    const reportId = result?.reportId
-    if (!reportUid && !reportId) {
+    const node = certificateRef.current
+    if (!node) {
       setCertError("Certificate is not ready yet. Please try again shortly.")
       return
     }
     setCertError(null)
     setCertDownloading(true)
     try {
-      const endpoint = reportUid
-        ? `/assessments/reports/uid/${encodeURIComponent(reportUid)}/certificate/`
-        : `/assessments/reports/id/${reportId}/certificate/`
-      const res = await apiFetch(endpoint)
-      if (!res.ok) {
-        const data = await res.json().catch(() => null)
-        throw new Error(data?.detail || "Could not download the certificate.")
-      }
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
+      await document.fonts.ready
+      const dataUrl = await toPng(node, {
+        cacheBust: true,
+        pixelRatio: 4,
+        backgroundColor: "#ffffff",
+        width: node.offsetWidth,
+        height: node.offsetHeight,
+        style: { transform: "none", margin: "0" },
+      })
+      const reportUid = String(result?.reportUid || "").trim()
+      const reportId = result?.reportId
       const link = document.createElement("a")
-      link.href = url
-      link.download = `Traitence-Certificate-${code}-${reportUid || reportId}.pdf`
+      link.href = dataUrl
+      link.download = `Traitence-Certificate-${code}-${reportUid || reportId || "result"}.png`
       document.body.appendChild(link)
       link.click()
       link.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
       setCertError(err instanceof Error && err.message ? err.message : "Could not download the certificate.")
     } finally {
@@ -701,7 +702,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
         </>
       )}
 
-      <ReportCertificate assessment={assessment} result={result} />
+      <ReportCertificate assessment={assessment} result={result} cardRef={certificateRef} />
 
       <div className="flex flex-col items-center gap-2.5" data-print-hide>
         <button

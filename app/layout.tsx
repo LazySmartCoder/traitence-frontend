@@ -15,7 +15,7 @@ const instrument = Instrument_Sans({
 const SITE_URL = 'https://traitence.me'
 
 const HOME_DESCRIPTION =
-  'Traitence is a free self-discovery platform that helps you decode yourself. Take 20 research-informed assessments across intelligence, personality, psychology, behaviour and mental strength to understand how you think, feel, decide, connect and grow. Get clear, plain-language reports you can share on your résumé or LinkedIn — and let TraitenceAI guide your next step.'
+  'Traitence is a free self-discovery platform that helps you decode yourself. Take 50+ research-informed assessments across intelligence, personality, psychology, behaviour and mental strength to understand how you think, feel, decide, connect and grow. Get clear, plain-language reports you can share on your résumé or LinkedIn — and let TraitenceAI guide your next step.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -126,7 +126,7 @@ const structuredData = {
           '@type': 'SiteNavigationElement',
           name: 'Assessments',
           url: `${SITE_URL}/assessments`,
-          description: '20 free self-discovery tools.',
+          description: '50+ free self-discovery tools.',
         },
         {
           '@type': 'SiteNavigationElement',

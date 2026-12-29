@@ -22,7 +22,7 @@ export function AssessmentExplorer({ initial = "all" }: { initial?: CategoryId |
   }, [initial])
   const records = useAllRecords(SLUGS)
   const list = active === "all" ? assessments : assessments.filter((a) => a.category === active)
-  const tabs = [{ id: "all" as const, label: "All 20" }, ...categories]
+  const tabs = [{ id: "all" as const, label: "All" }, ...categories]
 
   useEffect(() => {
     let activeReq = true

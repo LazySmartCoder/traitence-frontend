@@ -221,7 +221,7 @@ export function AssessmentBreak({ moduleName, onContinue }: Props) {
   const progress = secondsLeft / BREAK_SECONDS
 
   return (
-    <div className="fixed inset-0 z-50 overflow-x-hidden overflow-y-auto overscroll-contain bg-foreground text-background">
+    <div data-lenis-prevent className="fixed inset-0 z-50 overflow-x-hidden overflow-y-auto overscroll-contain bg-foreground text-background">
       <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 opacity-25" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 size-[24rem] opacity-35 md:size-[34rem]">
         <MorphBlob seed={41} duration={3.2} className="size-full" />

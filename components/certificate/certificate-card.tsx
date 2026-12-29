@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useMemo } from "react"
+import { useId, useMemo, type Ref } from "react"
 
 import { buildQrSvgPath } from "@/lib/qr-code"
 
@@ -19,9 +19,11 @@ export type CertificateCardProps = {
   credentialLabel?: string
   credentialId?: string
   verifyUrl?: string
+  cardRef?: Ref<HTMLElement>
 }
 
 export function CertificateCard({
+  cardRef,
   recipientName = "Aarav Sharma",
   assessmentName = "Traitence IQ Assessment",
   statementDetail = "an objective evaluation of numerical, deductive, verbal, spatial and abstract reasoning, and pattern recognition.",
@@ -43,6 +45,7 @@ export function CertificateCard({
 
   return (
     <article
+      ref={cardRef}
       className="tc-certificate"
       aria-label={`Traitence Certificate of Completion awarded to ${recipientName}`}
     >

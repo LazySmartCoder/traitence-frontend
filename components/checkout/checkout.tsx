@@ -9,18 +9,17 @@ import {
   FileText,
   Loader2,
   Lock,
-  Mail,
   MessageCircle,
-  Quote,
   RefreshCw,
   ShieldCheck,
   Sparkles,
-  Star,
   Zap,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { useAuth } from "@/lib/auth"
+import { MORE_REVIEWS, REVIEWS, Stars } from "@/components/home/testimonials"
 import { sourceSlugFor, type Assessment } from "@/lib/assessments"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { API_BASE_URL } from "@/lib/api-config"
@@ -90,13 +89,13 @@ const PLANS = {
   },
   plus: {
     name: "Traitence Plus",
-    price: "₹99",
+    price: "₹69",
     unit: "/month",
-    paise: 9900,
+    paise: 6900,
     tagline: "Every assessment, plus TraitenceAI to understand and grow.",
     icon: Crown,
     features: [
-      "All 20 assessments & full reports",
+      "All 50+ assessments & full reports",
       "TraitenceAI — chat about your results and grow",
       "Unlimited retakes & progress tracking",
       "Shareable evidence for your résumé or LinkedIn",
@@ -107,32 +106,7 @@ const PLANS = {
 
 type PlanId = keyof typeof PLANS
 
-const REVIEWS = [
-  {
-    name: "Rohan Mehta",
-    role: "Product Analyst · Bengaluru",
-    quote:
-      "Took this on a whim after a friend forwarded it. The report was scarily accurate about how I freeze up under deadlines. Paid ₹29 without thinking twice — cheaper than my morning coffee.",
-  },
-  {
-    name: "Priya Nair",
-    role: "Marketing Manager · Kochi",
-    quote:
-      "I've done those foreign personality tests before and always felt they were too generic. This one actually explained why I behave a certain way at work. The LinkedIn-ready summary is a nice touch.",
-  },
-  {
-    name: "Aditya Sharma",
-    role: "Final-year student · Delhi",
-    quote:
-      "₹99 a month for all the modules plus the AI chat is genuinely good value. I've been using it before interviews and it's helped me talk about my strengths with actual examples.",
-  },
-  {
-    name: "Sneha Iyer",
-    role: "HR Lead · Chennai",
-    quote:
-      "Very clean, no clutter, and the payment was quick. Got my report on email within a minute. As someone who screens candidates for a living, the evidence-based approach really stood out.",
-  },
-] as const
+const CHECKOUT_REVIEWS = [...REVIEWS, ...MORE_REVIEWS]
 
 let razorpayLoader: Promise<boolean> | null = null
 
@@ -162,17 +136,10 @@ function detailFrom(data: unknown, fallback: string) {
   return fallback
 }
 
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("")
-}
-
 export function Checkout({ assessment, embedded = false, onUnlocked }: { assessment: Assessment; embedded?: boolean; onUnlocked?: () => void }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const router = useRouter()
+  const { user } = useAuth()
   const result = useResult(assessment.slug)
   const [plan, setPlan] = useState<PlanId>("report")
   const [email, setEmail] = useState("")
@@ -183,7 +150,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
   const [checkingPurchase, setCheckingPurchase] = useState(true)
 
   useEffect(() => {
-    const cached = loadEmail()
+    const cached = user?.email || loadEmail()
     if (cached) setEmail(cached)
     if (!cached || !result?.scoreId) {
       setCheckingPurchase(false)
@@ -214,9 +181,10 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
     return () => {
       active = false
     }
-  }, [code, result?.scoreId, router])
+  }, [code, result?.scoreId, router, user?.email])
 
   const active = PLANS[plan]
+  const sessionEmail = (user?.email || email).trim()
   const busy = status === "creating" || status === "awaiting" || status === "verifying"
 
   if (checkingPurchase) {
@@ -250,13 +218,13 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
       const res = await fetch(isSubscription ? "/api/verify-subscription" : "/api/verify-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isSubscription ? { ...response, email: email.trim() } : response),
+        body: JSON.stringify({ ...response, email: sessionEmail }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.success) {
         throw new Error(detailFrom(data, "Payment could not be verified. Please try again."))
       }
-      finalize(typeof data.email === "string" ? data.email : email.trim(), data.purchase_id ?? null)
+      finalize(typeof data.email === "string" ? data.email : sessionEmail, data.purchase_id ?? null)
     } catch (err) {
       setStatus("error")
       setError(err instanceof Error ? err.message : "Payment could not be verified.")
@@ -265,7 +233,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!email.trim()) return
+    if (!sessionEmail) return
     setStatus("creating")
     setError("")
     setPending(null)
@@ -301,7 +269,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            email: email.trim(),
+            email: sessionEmail,
             module_slug: payload.moduleSlug,
             source_slug: payload.sourceSlug,
             module_title: payload.moduleTitle,
@@ -326,7 +294,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
           currency: subscription.currency,
           name: subscription.name ?? "Traitence",
           description: subscription.description ?? "Traitence Plus — monthly subscription",
-          prefill: { email: subscription.prefill?.email ?? email.trim() },
+          prefill: { email: subscription.prefill?.email || sessionEmail },
           theme: { color: "#244b37" },
           handler: (r: RazorpayResponse) => {
             void verifyPayment(r)
@@ -344,7 +312,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email.trim(),
+          email: sessionEmail,
           score_id: result?.scoreId,
           module_id: code,
           module_slug: payload.moduleSlug,
@@ -375,7 +343,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
         currency: order.currency,
         name: order.name ?? "Traitence",
         description: order.description ?? `${assessment.title} report`,
-        prefill: { email: order.prefill?.email ?? email.trim() },
+        prefill: { email: order.prefill?.email || sessionEmail },
         theme: { color: "#244b37" },
         handler: (r: RazorpayResponse) => {
           void verifyPayment(r)
@@ -540,7 +508,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                   </div>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {plan === "plus"
-                      ? "All 20 assessments, full reports and TraitenceAI."
+                      ? "All 50+ assessments, full reports and TraitenceAI."
                       : `Full ${assessment.title} report for this attempt.`}
                   </p>
                 </div>
@@ -553,30 +521,11 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                 {plan === "plus" && (
                   <p className="flex items-start gap-2 rounded-2xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                     <RefreshCw className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                    UPI Autopay or card. ₹99 auto-debits every month until you cancel — no lock-in.
+                    UPI Autopay or card. ₹69 auto-debits every month until you cancel — no lock-in.
                   </p>
                 )}
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-                  <label htmlFor="checkout-email" className="text-sm font-medium">
-                    Email address
-                  </label>
-                  <div className="relative">
-                    <Mail
-                      className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="checkout-email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-full border border-border bg-background py-3 pl-11 pr-5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40"
-                    />
-                  </div>
                   <button
                     type="submit"
                     disabled={busy}
@@ -590,7 +539,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                         : status === "creating"
                           ? "Starting payment…"
                           : plan === "plus"
-                            ? "Subscribe — ₹99/month"
+                            ? "Subscribe — ₹69/month"
                             : "Pay ₹29 & view report"}
                   </button>
                 </form>
@@ -628,11 +577,6 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                   </li>
                 </ul>
               </div>
-
-              <div className="flex items-center justify-center gap-2 rounded-2xl bg-muted/60 px-4 py-3 text-xs text-muted-foreground">
-                <BadgeCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                Trusted by 12,000+ people across India
-              </div>
             </div>
           </div>
         )}
@@ -645,39 +589,51 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
               </h2>
               <p className="text-sm text-muted-foreground">Real reflections from across India — unedited, in their words.</p>
             </div>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="flex text-primary" aria-hidden="true">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="size-4 fill-current" />
-                ))}
-              </span>
-              <span className="font-medium">4.9 / 5</span>
-              <span className="text-muted-foreground">· 2,300+ reviews</span>
-            </div>
+            <Link
+              href="/reviews"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary/80"
+            >
+              See all reviews
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {REVIEWS.map((review) => (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {CHECKOUT_REVIEWS.map((review) => (
               <figure key={review.name} className="flex flex-col gap-3 rounded-3xl bg-card p-5">
-                <div className="flex items-center justify-between">
-                  <span className="flex text-primary" aria-hidden="true">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="size-3.5 fill-current" />
-                    ))}
-                  </span>
-                  <Quote className="size-4 text-border" aria-hidden="true" />
+                <div className="flex items-center gap-3">
+                  <Stars value={review.rating} className="[&_svg]:size-3.5" />
+                  <span className="text-xs font-medium text-muted-foreground">{review.rating}.0 rating</span>
                 </div>
-                <blockquote className="text-sm leading-relaxed text-muted-foreground">“{review.quote}”</blockquote>
+                <blockquote className="text-sm leading-relaxed text-muted-foreground">&ldquo;{review.quote}&rdquo;</blockquote>
                 <figcaption className="mt-auto flex items-center gap-3 pt-2">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-                    {initials(review.name)}
+                  <span
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-semibold text-white ring-1 ring-black/5"
+                    style={{
+                      backgroundImage: `linear-gradient(150deg, ${review.base} 0%, ${review.deep} 100%)`,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {review.initials}
                   </span>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">{review.name}</span>
-                    <span className="text-xs text-muted-foreground">{review.role}</span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                      <span className="truncate">{review.name}</span>
+                      <BadgeCheck aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{review.role}</p>
                   </div>
-                  <BadgeCheck className="ml-auto size-4 shrink-0 text-primary" aria-hidden="true" />
                 </figcaption>
+                <ul className="flex flex-wrap gap-2">
+                  {review.tags.map((tag) => (
+                    <li
+                      key={tag}
+                      className="rounded-full border border-border/70 bg-background px-3 py-1 text-xs font-medium text-muted-foreground"
+                    >
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
               </figure>
             ))}
           </div>
