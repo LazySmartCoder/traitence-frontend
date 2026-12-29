@@ -6,6 +6,9 @@ import { SiteFooter, SiteHeader } from "@/components/site-header"
 const Pipeline = dynamic(() => import("@/components/home/pipeline").then((m) => m.Pipeline))
 const Mission = dynamic(() => import("@/components/home/mission").then((m) => m.Mission))
 const ReviewsCarousel = dynamic(() => import("@/components/home/reviews-carousel").then((m) => m.ReviewsCarousel))
+const TrendingAssessments = dynamic(() =>
+  import("@/components/home/trending-assessments").then((m) => m.TrendingAssessments),
+)
 
 export const metadata: Metadata = {
   title: { absolute: "Traitence | Decode Yourself" },
@@ -60,8 +63,9 @@ export default function HomePage() {
       <main>
         <Hero />
         <Mission />
-        <ReviewsCarousel />
+        <TrendingAssessments />
         <Pipeline />
+        <ReviewsCarousel />
       </main>
       <SiteFooter />
     </>

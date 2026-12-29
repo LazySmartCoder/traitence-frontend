@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Instrument_Sans } from 'next/font/google'
+import { NavigationProgress } from '@/components/navigation-progress'
 import { Providers } from '@/components/providers'
 import { SmoothScroll } from '@/components/smooth-scroll'
 import 'lenis/dist/lenis.css'
@@ -163,6 +164,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
         />
         <Providers>
+          <NavigationProgress />
           <SmoothScroll>{children}</SmoothScroll>
         </Providers>
       </body>
