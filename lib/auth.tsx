@@ -19,6 +19,7 @@ export type CompletedReport = {
   completed_at: string | null
   report_id: number
   report_uid?: string | null
+  purchased?: boolean
   top_dimension: string | null
   short_description?: string | null
   archetype?: CompletedArchetype | null

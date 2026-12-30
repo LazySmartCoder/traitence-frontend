@@ -9,9 +9,9 @@ import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { needsDetailedInsights } from "@/lib/report-insights"
-import { useReportDetail } from "@/lib/report-detail"
+import { useReportDetail, useReportDetailFetch } from "@/lib/report-detail"
 import { buildVizDimensions, vizConfigFor } from "@/lib/report-viz"
-import { loadPaymentReceipt, saveResult, useHydrated, useResult } from "@/lib/store"
+import { saveResult, useHydrated, useResult } from "@/lib/store"
 import { Checkout } from "@/components/checkout/checkout"
 import { SessionGate } from "@/components/auth/session-gate"
 import { MorphBlob } from "@/components/morph-blob"
@@ -197,13 +197,17 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
   const hydrated = useHydrated()
   const { user, loading } = useAuth()
   const storedResult = useResult(assessment.slug) as any
-  const detail = useReportDetail()
-  const result = detail ? detail.result : storedResult
-  const detailLoading = detail?.loading ?? false
+  const contextDetail = useReportDetail()
+  const fallbackDetail = useReportDetailFetch(contextDetail ? null : storedResult?.reportUid ?? null)
+  const detail = contextDetail ?? fallbackDetail
+  const result = detail.result ?? storedResult
+  const detailLoading = detail.loading
   const [status, setStatus] = useState<GateStatus>("loading")
   const [regeneratedInsights, setRegeneratedInsights] = useState<any[] | null>(null)
   const [regeneratedFor, setRegeneratedFor] = useState<number | string | null>(null)
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
+  const serverUnlocked = Boolean(detail?.result?.unlocked || detail?.result?.purchased)
+  const canViewFull = serverUnlocked || Boolean(user?.subscribed)
 
   useEffect(() => {
     if (!hydrated || loading || detailLoading) return
@@ -213,16 +217,11 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
       return
     }
 
-    if (loadPaymentReceipt(assessment.slug)) {
-      setStatus("allowed")
-      return
-    }
-
-    setStatus(user?.subscribed ? "allowed" : "locked")
-  }, [hydrated, loading, detailLoading, assessment.slug, result, user])
+    setStatus(canViewFull ? "allowed" : "locked")
+  }, [hydrated, loading, detailLoading, result, canViewFull])
 
   useEffect(() => {
-    if (!hydrated || !user || !result || !result.reportId || code === "IQ" || result.insightsRegeneratedAt || regeneratedFor === result.reportId) return
+    if (!hydrated || !user || !canViewFull || !result || !result.reportId || code === "IQ" || result.insightsRegeneratedAt || regeneratedFor === result.reportId) return
     const currentInsights = result.question_insights ?? result.report?.question_insights
     if (!needsDetailedInsights(currentInsights)) return
     let active = true
@@ -248,7 +247,7 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     return () => {
       active = false
     }
-  }, [assessment.slug, code, hydrated, regeneratedFor, result, user])
+  }, [assessment.slug, canViewFull, code, hydrated, regeneratedFor, result, user])
 
   if (!hydrated || loading || detailLoading || status === "loading") {
     return (

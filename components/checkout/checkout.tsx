@@ -23,6 +23,7 @@ import { MORE_REVIEWS, REVIEWS, Stars } from "@/components/home/testimonials"
 import { sourceSlugFor, type Assessment } from "@/lib/assessments"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { API_BASE_URL } from "@/lib/api-config"
+import { useReportDetail } from "@/lib/report-detail"
 import { CoffeePriceComparison } from "./coffee-price-comparison"
 import {
   loadEmail,
@@ -140,8 +141,10 @@ function detailFrom(data: unknown, fallback: string) {
 export function Checkout({ assessment, embedded = false, onUnlocked }: { assessment: Assessment; embedded?: boolean; onUnlocked?: () => void }) {
   const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const router = useRouter()
-  const { user } = useAuth()
-  const result = useResult(assessment.slug)
+  const { user, refresh } = useAuth()
+  const detail = useReportDetail()
+  const storedResult = useResult(assessment.slug)
+  const result = detail?.result || storedResult
   const [plan, setPlan] = useState<PlanId>("report")
   const [email, setEmail] = useState("")
   const [paidEmail, setPaidEmail] = useState("")
@@ -159,13 +162,15 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
   useEffect(() => {
     const cached = user?.email || loadEmail()
     if (cached) setEmail(cached)
-    if (!cached || !result?.scoreId) {
+    if (!cached || (!result?.reportUid && !result?.scoreId)) {
       setCheckingPurchase(false)
       return
     }
 
     let active = true
-    fetch(`${API_BASE_URL}/api/assessments/scores/${result.scoreId}/purchase/?email=${encodeURIComponent(cached)}&module_id=${encodeURIComponent(code)}`, {
+    const params = new URLSearchParams({ email: cached, module_id: code })
+    if (result?.reportUid) params.set("report_uid", String(result.reportUid))
+    fetch(`${API_BASE_URL}/api/assessments/scores/${result?.scoreId ?? 0}/purchase/?${params.toString()}`, {
       cache: "no-store",
     })
       .then(async (response) => {
@@ -188,7 +193,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
     return () => {
       active = false
     }
-  }, [code, result?.scoreId, router, user?.email])
+  }, [code, result?.reportUid, result?.scoreId, router, user?.email])
 
   const active = PLANS[plan]
   const sessionEmail = (user?.email || email).trim()
@@ -206,7 +211,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
     const isSubscription = !!response.razorpay_subscription_id
     const receiptId = response.razorpay_order_id ?? response.razorpay_subscription_id ?? ""
 
-    const finalize = (savedEmail: string, purchaseId: number | string | null) => {
+    const finalize = async (savedEmail: string, purchaseId: number | string | null) => {
       saveEmail(savedEmail)
       savePaymentReceipt(assessment.slug, {
         orderId: receiptId,
@@ -218,6 +223,8 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
       setPaidEmail(savedEmail)
       setPending(null)
       setStatus("success")
+      detail?.reload?.()
+      await refresh()
       if (embedded) onUnlocked?.()
     }
 
@@ -225,13 +232,22 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
       const res = await fetch(isSubscription ? "/api/verify-subscription" : "/api/verify-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...response, email: sessionEmail }),
+        body: JSON.stringify({
+          ...response,
+          email: sessionEmail,
+          module_id: code,
+          report_uid: result?.reportUid ?? null,
+          report_id: result?.reportId ?? null,
+        }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.success) {
         throw new Error(detailFrom(data, "Payment could not be verified. Please try again."))
       }
-      finalize(typeof data.email === "string" ? data.email : sessionEmail, data.purchase_id ?? null)
+      await finalize(
+        typeof data.email === "string" ? data.email : sessionEmail,
+        data.purchase_id ?? data.report_id ?? null,
+      )
     } catch (err) {
       setStatus("error")
       setError(err instanceof Error ? err.message : "Payment could not be verified.")
@@ -321,6 +337,8 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
         body: JSON.stringify({
           email: sessionEmail,
           score_id: result?.scoreId,
+          report_uid: result?.reportUid ?? null,
+          report_id: result?.reportId ?? null,
           module_id: code,
           module_slug: payload.moduleSlug,
           source_slug: payload.sourceSlug,
@@ -467,11 +485,11 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                       <div className="flex items-start gap-3">
                         <span
                           className={cn(
-                            "flex size-11 items-center justify-center rounded-2xl",
+                            "flex size-11 shrink-0 items-center justify-center rounded-2xl",
                             selected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
                           )}
                         >
-                          <Icon className="size-5" aria-hidden="true" />
+                          <Icon className="size-5 shrink-0" aria-hidden="true" />
                         </span>
                         <div className="flex flex-col gap-1">
                           <h3 className="text-lg font-semibold">{option.name}</h3>
@@ -534,9 +552,27 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                   </p>
                 </div>
 
-                <div className="flex items-baseline justify-between border-y border-border py-4">
-                  <span className="text-sm font-medium">Total due today</span>
-                  <span className="text-2xl font-semibold tracking-tight">{active.price}</span>
+                <div className="flex flex-col gap-2.5 border-y border-border py-4 text-sm">
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Regular Cost</span>
+                    <span>{plan === "plus" ? "₹199 /month" : "₹99"}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Platform Fees</span>
+                    <span>₹0</span>
+                  </div>
+                  <div className="flex items-center justify-between font-medium text-primary">
+                    <span>Discount</span>
+                    <span>{plan === "plus" ? "−₹130 /month" : "−₹70"}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-medium">Balance amount</span>
+                    <span className="text-2xl font-semibold tracking-tight">{active.price}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Inclusive of all taxes</p>
                 </div>
 
                 {plan === "plus" && (

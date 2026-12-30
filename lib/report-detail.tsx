@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 
 import { apiJson } from "./api-client"
 
@@ -8,9 +8,10 @@ export type ReportDetailState = {
   loading: boolean
   result: any | null
   error: string | null
+  reload: () => void
 }
 
-const EMPTY_STATE: ReportDetailState = { loading: false, result: null, error: null }
+const EMPTY_STATE: Omit<ReportDetailState, "reload"> = { loading: false, result: null, error: null }
 const ReportDetailContext = createContext<ReportDetailState | null>(null)
 
 function shapeReport(json: any) {
@@ -42,6 +43,8 @@ function shapeReport(json: any) {
     reportUid: json?.report_uid ?? null,
     recipientName: typeof json?.recipient_name === "string" ? json.recipient_name.trim() : "",
     scoreId: json?.score_id ?? null,
+    purchased: Boolean(json?.purchased),
+    unlocked: Boolean(json?.unlocked),
     questions: Array.isArray(json?.questions) ? json.questions : [],
     answers: json?.answers && typeof json.answers === "object" ? json.answers : {},
     question_insights: Array.isArray(json?.question_insights)
@@ -62,7 +65,9 @@ function detailPath(ref: string | number) {
 }
 
 export function useReportDetailFetch(ref?: string | number | null): ReportDetailState {
-  const [state, setState] = useState<ReportDetailState>(ref ? { ...EMPTY_STATE, loading: true } : EMPTY_STATE)
+  const [state, setState] = useState<Omit<ReportDetailState, "reload">>(ref ? { ...EMPTY_STATE, loading: true } : EMPTY_STATE)
+  const [tick, setTick] = useState(0)
+  const reload = useCallback(() => setTick((value) => value + 1), [])
 
   useEffect(() => {
     if (!ref) {
@@ -81,9 +86,9 @@ export function useReportDetailFetch(ref?: string | number | null): ReportDetail
     return () => {
       active = false
     }
-  }, [ref])
+  }, [ref, tick])
 
-  return state
+  return { ...state, reload }
 }
 
 export function ReportDetailProvider({ reportRef, children }: { reportRef?: string | number | null; children: ReactNode }) {

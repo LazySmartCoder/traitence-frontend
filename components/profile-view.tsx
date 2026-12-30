@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "motion/react"
-import { ArrowRight, CreditCard, Crown, Mail, Pencil, Phone } from "lucide-react"
+import { ArrowRight, CreditCard, Crown, Lock, Mail, Pencil, Phone } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { assessments, categories, categoryLabel } from "@/lib/assessments"
@@ -25,6 +25,7 @@ export type ProfileData = {
     completed_at: string | null
     report_id: number
     report_uid?: string | null
+    purchased?: boolean
     top_dimension?: string | null
     short_description?: string | null
     summary?: string | null
@@ -352,6 +353,7 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
                     }).format(completedAt)
                   : null
               const desc = item.short_description || item.summary
+              const unlocked = Boolean(user.subscribed || item.purchased)
               return (
                 <motion.li
                   key={`${item.module_id}-${reportRef}`}
@@ -362,77 +364,86 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
                 >
                   <Link
                     href={isPublic ? `/assessments/${code}` : `/assessments/${code}/results/${reportRef}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-muted/60"
+                    className="group relative flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-muted/60"
+                    aria-label={unlocked ? undefined : "Locked report"}
                   >
-                    <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[21/9]">
-                      <ProfileCardImage
-                        key={`${item.module_id}-${item.report_id}-${historical?.name ?? ""}-${historical?.image_url ?? ""}-${archetype?.name ?? ""}-${archetype?.image_url ?? ""}`}
-                        src={
-                          historical?.image_url &&
-                          (historical.image_url.startsWith("http") || historical.image_url.startsWith("/"))
-                            ? historical.image_url
-                            : null
-                        }
-                        fallbackSrc={
-                          archetype?.image_url &&
-                          (archetype.image_url.startsWith("http") || archetype.image_url.startsWith("/"))
-                            ? archetype.image_url
-                            : null
-                        }
-                        fallbackNames={[historical?.name, archetype?.image_query, archetype?.name]}
-                        alt={historical?.name ? `${historical.name} historical figure` : "Historical figure"}
-                        seed={(assessment?.seed ?? 11) + i}
-                        className="size-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"
-                      />
-                      {historical?.name && (
-                        <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 sm:p-4">
-                          <span className="line-clamp-1 text-sm font-semibold text-white drop-shadow sm:text-base">
-                            {historical.name}
+                    <div className={unlocked ? "flex flex-col" : "flex flex-col select-none blur-[6px]"}>
+                      <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-[21/9]">
+                        <ProfileCardImage
+                          key={`${item.module_id}-${item.report_id}-${historical?.name ?? ""}-${historical?.image_url ?? ""}-${archetype?.name ?? ""}-${archetype?.image_url ?? ""}`}
+                          src={
+                            historical?.image_url &&
+                            (historical.image_url.startsWith("http") || historical.image_url.startsWith("/"))
+                              ? historical.image_url
+                              : null
+                          }
+                          fallbackSrc={
+                            archetype?.image_url &&
+                            (archetype.image_url.startsWith("http") || archetype.image_url.startsWith("/"))
+                              ? archetype.image_url
+                              : null
+                          }
+                          fallbackNames={[historical?.name, archetype?.image_query, archetype?.name]}
+                          alt={historical?.name ? `${historical.name} historical figure` : "Historical figure"}
+                          seed={(assessment?.seed ?? 11) + i}
+                          className="size-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"
+                        />
+                        {historical?.name && (
+                          <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 sm:p-4">
+                            <span className="line-clamp-1 text-sm font-semibold text-white drop-shadow sm:text-base">
+                              {historical.name}
+                            </span>
+                            {historical.role && (
+                              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/90 backdrop-blur">
+                                {historical.role}
+                              </span>
+                            )}
                           </span>
-                          {historical.role && (
-                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/90 backdrop-blur">
-                              {historical.role}
+                        )}
+                      </div>
+                      <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{assessment?.title ?? item.module_name}</span>
+                          <span className="mt-1 block text-sm text-muted-foreground">
+                            {assessment ? categoryLabel(assessment.category) : "Assessment"}
+                            {item.top_dimension ? ` ? Leads with ${item.top_dimension}` : ""}
+                          </span>
+                          {archetype?.tagline && (
+                            <span className="mt-1 block text-sm font-medium text-primary/90">{archetype.tagline}</span>
+                          )}
+                          {desc && (
+                            <span className="mt-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                              {desc}
                             </span>
                           )}
                         </span>
-                      )}
-                    </div>
-                    <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{assessment?.title ?? item.module_name}</span>
-                        <span className="mt-1 block text-sm text-muted-foreground">
-                          {assessment ? categoryLabel(assessment.category) : "Assessment"}
-                          {item.top_dimension ? ` ? Leads with ${item.top_dimension}` : ""}
-                        </span>
-                        {archetype?.tagline && (
-                          <span className="mt-1 block text-sm font-medium text-primary/90">{archetype.tagline}</span>
-                        )}
-                        {desc && (
-                          <span className="mt-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                            {desc}
+                        <span className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
+                          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tabular-nums text-secondary-foreground">
+                            {item.overall_score === null ? "Score unavailable" : `${Math.round(item.overall_score)}%`}
                           </span>
-                        )}
-                      </span>
-                      <span className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
-                        <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tabular-nums text-secondary-foreground">
-                          {item.overall_score === null ? "Score unavailable" : `${Math.round(item.overall_score)}%`}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {completedDate ? (
-                            <time dateTime={item.completed_at ?? undefined}>{completedDate}</time>
-                          ) : (
-                            "Date unavailable"
+                          <span className="text-xs text-muted-foreground">
+                            {completedDate ? (
+                              <time dateTime={item.completed_at ?? undefined}>{completedDate}</time>
+                            ) : (
+                              "Date unavailable"
+                            )}
+                          </span>
+                          {!isPublic && (
+                            <span className="text-[10px] uppercase tracking-wide text-muted-foreground/70">Report {reportRef}</span>
                           )}
                         </span>
-                        {!isPublic && (
-                          <span className="text-[10px] uppercase tracking-wide text-muted-foreground/70">Report {reportRef}</span>
-                        )}
-                      </span>
+                      </div>
                     </div>
+                    {!unlocked && (
+                      <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground shadow-sm ring-1 ring-black/5">
+                        <Lock className="size-3" aria-hidden="true" />
+                        Locked
+                      </span>
+                    )}
                   </Link>
                 </motion.li>
               )

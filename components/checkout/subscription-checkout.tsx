@@ -280,8 +280,8 @@ export function SubscriptionCheckout() {
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
           <div className="flex flex-col gap-5 rounded-3xl border border-border bg-card p-6 md:p-8">
             <div className="flex items-start gap-3">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                <Crown className="size-6" aria-hidden="true" />
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+                <Crown className="size-6 shrink-0" aria-hidden="true" />
               </span>
               <div className="flex flex-col gap-1">
                 <h2 className="text-xl font-semibold">Traitence Plus</h2>
@@ -289,9 +289,10 @@ export function SubscriptionCheckout() {
               </div>
             </div>
 
-            <div className="flex items-baseline gap-2 border-y border-border py-5">
+            <div className="flex items-baseline gap-3 border-y border-border py-5">
               <span className="text-5xl font-semibold tracking-tight">₹69</span>
               <span className="text-base text-muted-foreground">/month</span>
+              <span className="text-base text-muted-foreground line-through">₹199/month</span>
             </div>
 
             <CoffeePriceComparison cups={2} />
@@ -327,9 +328,24 @@ export function SubscriptionCheckout() {
                 <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Start your subscription</span>
                 <h3 className="text-xl font-semibold">Total due today</h3>
               </div>
-              <div className="flex items-baseline justify-between border-b border-border pb-4">
-                <span className="text-sm font-medium">Traitence Plus</span>
-                <span className="text-2xl font-semibold">₹69</span>
+              <div className="flex flex-col gap-2.5 border-b border-border pb-4 text-sm">
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span>Regular Cost</span>
+                  <span>₹199 /month</span>
+                </div>
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span>Platform Fees</span>
+                  <span>₹0</span>
+                </div>
+                <div className="flex items-center justify-between font-medium text-primary">
+                  <span>Discount</span>
+                  <span>−₹130 /month</span>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 pt-1">
+                  <span className="text-sm font-medium">Balance amount</span>
+                  <span className="text-2xl font-semibold">₹69 /month</span>
+                </div>
+                <p className="text-xs text-muted-foreground">Inclusive of all taxes</p>
               </div>
 
               <label htmlFor="subscription-email" className="text-sm font-medium">Email address</label>
