@@ -19,6 +19,7 @@ import { useEffect, useState } from "react"
 import { useAuth } from "@/lib/auth"
 import { loadEmail, saveEmail, savePaymentReceipt } from "@/lib/store"
 import { MorphBlob } from "../morph-blob"
+import { CoffeePriceComparison } from "./coffee-price-comparison"
 
 type Status = "idle" | "creating" | "awaiting" | "verifying" | "success" | "error"
 
@@ -291,6 +292,17 @@ export function SubscriptionCheckout() {
             <div className="flex items-baseline gap-2 border-y border-border py-5">
               <span className="text-5xl font-semibold tracking-tight">₹69</span>
               <span className="text-base text-muted-foreground">/month</span>
+            </div>
+
+            <CoffeePriceComparison cups={2} />
+
+            <div className="rounded-2xl bg-primary px-5 py-5 text-primary-foreground">
+              <p className="text-balance text-2xl font-bold leading-snug md:text-3xl">
+                Your report is free when you subscribe
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed opacity-85">
+                Subscribe to Traitence Plus and unlock this report, TraitenceAI and every assessment — no separate report payment.
+              </p>
             </div>
 
             <ul className="flex flex-col gap-3">

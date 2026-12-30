@@ -5,11 +5,13 @@ import { BadgeCheck, FileText, Loader2, Lock, Sparkles, TrendingUp } from "lucid
 import Image from "next/image"
 import { useEffect, useState, type ReactNode } from "react"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
+import { apiFetch } from "@/lib/api-client"
 import { useAuth } from "@/lib/auth"
 import { moduleCodeForSlug } from "@/lib/module-codes"
+import { needsDetailedInsights } from "@/lib/report-insights"
 import { useReportDetail } from "@/lib/report-detail"
 import { buildVizDimensions, vizConfigFor } from "@/lib/report-viz"
-import { loadPaymentReceipt, useHydrated, useResult } from "@/lib/store"
+import { loadPaymentReceipt, saveResult, useHydrated, useResult } from "@/lib/store"
 import { Checkout } from "@/components/checkout/checkout"
 import { SessionGate } from "@/components/auth/session-gate"
 import { MorphBlob } from "@/components/morph-blob"
@@ -95,10 +97,12 @@ function ResonanceMarquee() {
 function LockedReportCertificatePreview({
   assessment,
   seed,
+  name,
   score,
 }: {
   assessment: Assessment
   seed: number
+  name: string
   score: number
 }) {
   return (
@@ -176,7 +180,7 @@ function LockedReportCertificatePreview({
               <p className="relative mt-3 text-xs font-semibold uppercase tracking-[0.32em] text-muted-foreground">Traitence</p>
               <h3 className="relative mt-2 text-balance text-xl font-semibold md:text-2xl">Certificate of Completion</h3>
               <p className="relative mt-3 text-xs text-muted-foreground">Proudly presented to</p>
-              <p className="relative mt-1 border-b border-border pb-1 text-lg font-medium">Your name</p>
+              <p className="relative mt-1 border-b border-border pb-1 text-lg font-medium">{name}</p>
               <p className="relative mt-3 max-w-sm text-sm leading-relaxed">for completing the {assessment.title} assessment with a verified score of {score}/100</p>
               <div className="relative mt-4 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 <FileText className="size-3.5" /> Verified · Shareable · Traitence
@@ -197,6 +201,9 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
   const result = detail ? detail.result : storedResult
   const detailLoading = detail?.loading ?? false
   const [status, setStatus] = useState<GateStatus>("loading")
+  const [regeneratedInsights, setRegeneratedInsights] = useState<any[] | null>(null)
+  const [regeneratedFor, setRegeneratedFor] = useState<number | string | null>(null)
+  const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
 
   useEffect(() => {
     if (!hydrated || loading || detailLoading) return
@@ -213,6 +220,35 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
 
     setStatus(user?.subscribed ? "allowed" : "locked")
   }, [hydrated, loading, detailLoading, assessment.slug, result, user])
+
+  useEffect(() => {
+    if (!hydrated || !user || !result || !result.reportId || code === "IQ" || result.insightsRegeneratedAt || regeneratedFor === result.reportId) return
+    const currentInsights = result.question_insights ?? result.report?.question_insights
+    if (!needsDetailedInsights(currentInsights)) return
+    let active = true
+    apiFetch(`/assessments/reports/${result.reportId}/insights/`, {
+      method: "POST",
+      body: JSON.stringify({ module_id: code }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !Array.isArray(json?.question_insights) || !json.question_insights.length) return
+        setRegeneratedInsights(json.question_insights)
+        setRegeneratedFor(result.reportId)
+        saveResult(assessment.slug, {
+          ...result,
+          question_insights: json.question_insights,
+          report: { ...(result.report ?? {}), question_insights: json.question_insights },
+          questions: json.questions ?? result.questions,
+          answers: json.answers ?? result.answers,
+          insightsRegeneratedAt: Date.now(),
+        } as any)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [assessment.slug, code, hydrated, regeneratedFor, result, user])
 
   if (!hydrated || loading || detailLoading || status === "loading") {
     return (
@@ -260,14 +296,25 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
     : isCognitive
     ? `You got ${result.correct?.right} of ${result.correct?.total} questions right. Your brightest area was ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0}), and ${bottom?.label?.toLowerCase?.() ?? "—"} (${bottom?.score ?? 0}) is a lovely area to keep practicing.`
     : `Your profile is led by ${top?.label?.toLowerCase?.() ?? "—"} (${top?.score ?? 0})${sorted[1] ? `, with ${sorted[1].label.toLowerCase()} (${sorted[1].score}) close behind` : ""}. ${bottom?.label ?? ""} (${bottom?.score ?? 0}) is your quietest dimension.`
+  const friendNote = typeof result?.report?.friend_note === "string" ? result.report.friend_note.trim() : ""
   const summary =
-    (typeof result?.report?.summary === "string" && result.report.summary) || baseSummary
+    friendNote || (typeof result?.report?.summary === "string" && result.report.summary) || baseSummary
   const completedAt =
     typeof result?.completedAt === "number"
       ? new Date(result.completedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
       : null
-  const code = moduleCodeForSlug(assessment.slug) ?? assessment.slug
   const viz = vizConfigFor(code)
+  const recipientName =
+    (typeof result?.recipientName === "string" && result.recipientName.trim()) ||
+    (typeof user?.name === "string" && user.name.trim()) ||
+    "Traitence Member"
+  const actualScore = Math.round(
+    Number(
+      isIQ
+        ? (result?.iq?.traitence_iq?.score ?? result?.iq?.overall?.weighted_cognitive_score ?? result?.overall ?? 0)
+        : (result?.overall ?? 0),
+    ),
+  )
   const reportDims = result?.report?.dimensions ?? []
   const vizDims = buildVizDimensions(dims, reportDims, result?.report?.parameters ?? [], code)
   const radarData = vizDims.map((dim) => ({ label: dim.label, score: dim.score }))
@@ -275,7 +322,7 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
 
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-6 pb-10 md:gap-10 md:pt-8 md:pb-16">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-6 pb-28 md:gap-10 md:pt-8 md:pb-32">
       {!isIQ ? (
         <ScoreSnapshotCard
           score={Number(result?.overall ?? 0)}
@@ -358,10 +405,15 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
         </section>
       ) : null}
 
-      <LockedReportCertificatePreview assessment={assessment} seed={assessment.seed} score={ringValue} />
+      <LockedReportCertificatePreview assessment={assessment} seed={assessment.seed} name={recipientName} score={actualScore} />
 
       <PreferenceQuestionReview
-        insights={result?.report?.question_insights ?? []}
+        insights={
+          (regeneratedFor === result?.reportId ? regeneratedInsights : null) ??
+          result?.question_insights ??
+          result?.report?.question_insights ??
+          []
+        }
         questions={result?.questions ?? []}
         answers={result?.answers ?? {}}
         previewCount={5}
@@ -401,6 +453,22 @@ export function ResultsGate({ assessment, children }: { assessment: Assessment; 
         <SessionGate allowSignup containerClassName="max-w-xl">
           <Checkout assessment={assessment} embedded onUnlocked={() => setStatus("allowed")} />
         </SessionGate>
+      </div>
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-5" data-print-hide>
+        <button
+          type="button"
+          onClick={() => {
+            window.dispatchEvent(new Event("traitence:select-plus-plan"))
+            requestAnimationFrame(() => {
+              document.getElementById("traitence-plus-plan")?.scrollIntoView({ behavior: "smooth", block: "center" })
+            })
+          }}
+          className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-black px-6 py-3.5 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 transition-transform hover:scale-[1.02] hover:bg-neutral-800 active:scale-[0.99]"
+        >
+          <Sparkles className="size-4" aria-hidden="true" />
+          Unlock complete report for free
+        </button>
       </div>
     </div>
   )

@@ -40,9 +40,15 @@ function shapeReport(json: any) {
     report,
     reportId: json?.report_id ?? null,
     reportUid: json?.report_uid ?? null,
+    recipientName: typeof json?.recipient_name === "string" ? json.recipient_name.trim() : "",
     scoreId: json?.score_id ?? null,
     questions: Array.isArray(json?.questions) ? json.questions : [],
     answers: json?.answers && typeof json.answers === "object" ? json.answers : {},
+    question_insights: Array.isArray(json?.question_insights)
+      ? json.question_insights
+      : Array.isArray(report.question_insights)
+        ? report.question_insights
+        : [],
     archetype: json?.archetype ?? report.archetype ?? null,
     historical_figure: json?.historical_figure ?? report.historical_figure ?? null,
   }

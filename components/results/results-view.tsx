@@ -1,11 +1,12 @@
 "use client"
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
-import { Download, Loader2, Star } from "lucide-react"
+import { Download, Loader2, Sparkles, Star } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { toPng } from "html-to-image"
 
+import { aiCommandHref } from "@/lib/ai-command"
 import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { apiFetch } from "@/lib/api-client"
 import { moduleCodeForSlug } from "@/lib/module-codes"
@@ -89,21 +90,6 @@ function friendNoteFallback(title: string, lead?: string, quiet?: string): strin
   return leadText && quietText && leadText !== quietText
     ? `Okay, real talk: you brought actual main-character energy to ${title}. ${leadSentence} was glowing, and even the low-key bits, like ${quietText}, had their own little groove. Nothing here says you're bad at anything — it just says you're a whole person with a very you way of showing up. I'm genuinely rooting for you. Keep that spark and go be great.`
     : `Okay, real talk: you showed up for ${title} and made it your own. That alone is a vibe I respect. You answered honestly, kept your cool, and didn't try to perform for the page — and that's the kind of energy I'd keep. You've got this, genuinely.`
-}
-
-function needsDetailedInsights(insights: unknown): boolean {
-  if (!Array.isArray(insights) || !insights.length) return true
-  return insights.some((item: any) => {
-    const text = String(item?.insight ?? "")
-    const lower = text.toLowerCase()
-    return (
-      text.length < 140 ||
-      lower.includes("suggests a preference in this") ||
-      lower.includes("you selected") ||
-      lower.includes("for this question:") ||
-      lower.includes("that places your response")
-    )
-  })
 }
 
 function ScoreReveal({
@@ -244,31 +230,6 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       setCertDownloading(false)
     }
   }
-
-  useEffect(() => {
-    if (!hydrated || !result || assessment.slug === "logical-reasoning" || result.insightsRegeneratedAt) return
-    if (!result.reportId || !needsDetailedInsights(result.report?.question_insights)) return
-    let active = true
-    apiFetch(`/assessments/reports/${result.reportId}/insights/`, {
-      method: "POST",
-      body: JSON.stringify({ module_id: code }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!active || !Array.isArray(json?.question_insights) || !json.question_insights.length) return
-        saveResult(assessment.slug, {
-          ...result,
-          report: { ...(result.report ?? {}), question_insights: json.question_insights },
-          questions: json.questions ?? result.questions,
-          answers: json.answers ?? result.answers,
-          insightsRegeneratedAt: Date.now(),
-        } as any)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [code, hydrated, result])
 
   const rawArchetype = aiReport?.archetype ?? result?.archetype ?? null
   const rawHistorical = aiReport?.historical_figure ?? result?.historical_figure ?? null
@@ -521,7 +482,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
 
   return (
     <div
-      className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-6 pb-10 md:gap-14 md:pt-8 md:pb-16"
+      className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-6 pb-28 md:gap-14 md:pt-8 md:pb-32"
       style={{ "--module-accent": viz.accent, "--module-soft": viz.soft } as CSSProperties}
     >
       <AnimatePresence>
@@ -695,7 +656,7 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
           ) : null}
 
           <PreferenceQuestionReview
-            insights={aiReport?.question_insights ?? []}
+            insights={result?.question_insights ?? aiReport?.question_insights ?? []}
             questions={result.questions ?? []}
             answers={result.answers ?? {}}
           />
@@ -703,6 +664,23 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
       )}
 
       <ReportCertificate assessment={assessment} result={result} cardRef={certificateRef} />
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-5" data-print-hide>
+        <button
+          type="button"
+          onClick={() =>
+            router.push(
+              aiCommandHref(
+                `Assessment ID: ${code}${result?.reportId ? ` (Report ID: ${result.reportId})` : ""}. Give me a short, blunt summary of my "${assessment.title}" result: the real strengths, the weaknesses I should stop excusing, and the one thing to fix first.`,
+              ),
+            )
+          }
+          className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-black px-6 py-3.5 text-sm font-semibold text-white shadow-lg ring-1 ring-white/10 transition-transform hover:scale-[1.02] hover:bg-neutral-800 active:scale-[0.99]"
+        >
+          <Sparkles className="size-4" aria-hidden="true" />
+          Summarize with TraitenceAI
+        </button>
+      </div>
 
       <div className="flex flex-col items-center gap-2.5" data-print-hide>
         <button

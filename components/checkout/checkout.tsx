@@ -23,6 +23,7 @@ import { MORE_REVIEWS, REVIEWS, Stars } from "@/components/home/testimonials"
 import { sourceSlugFor, type Assessment } from "@/lib/assessments"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { API_BASE_URL } from "@/lib/api-config"
+import { CoffeePriceComparison } from "./coffee-price-comparison"
 import {
   loadEmail,
   loadSubmissionPayload,
@@ -148,6 +149,12 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
   const [error, setError] = useState("")
   const [pending, setPending] = useState<RazorpayResponse | null>(null)
   const [checkingPurchase, setCheckingPurchase] = useState(true)
+
+  useEffect(() => {
+    const onSelectPlus = () => setPlan("plus")
+    window.addEventListener("traitence:select-plus-plan", onSelectPlus)
+    return () => window.removeEventListener("traitence:select-plus-plan", onSelectPlus)
+  }, [])
 
   useEffect(() => {
     const cached = user?.email || loadEmail()
@@ -440,6 +447,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                 return (
                   <button
                     key={id}
+                    id={id === "plus" ? "traitence-plus-plan" : undefined}
                     type="button"
                     onClick={() => setPlan(id)}
                     aria-pressed={selected}
@@ -484,6 +492,19 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
                       <span className="text-3xl font-semibold tracking-tight">{option.price}</span>
                       <span className="text-sm text-muted-foreground">{option.unit}</span>
                     </div>
+
+                    <CoffeePriceComparison cups={id === "plus" ? 2 : 1} />
+
+                    {id === "plus" ? (
+                      <div className="rounded-2xl bg-primary px-4 py-4 text-primary-foreground">
+                        <p className="text-balance text-xl font-bold leading-snug md:text-2xl">
+                          This report is free when you subscribe
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed opacity-85">
+                          Traitence Plus unlocks this report, TraitenceAI and every assessment — no extra ₹29 charge.
+                        </p>
+                      </div>
+                    ) : null}
 
                     <ul className="flex flex-col gap-2">
                       {option.features.map((feature) => (

@@ -15,6 +15,7 @@ import {
   Trash2,
   X,
 } from "lucide-react"
+import { clearAiCommand, readAiCommand } from "@/lib/ai-command"
 import { apiFetch, apiJson } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
@@ -74,6 +75,7 @@ export function AiChat() {
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const autoSentRef = useRef(false)
 
   const active = sessions.find((session) => session.id === activeId)
   const messages = active?.messages ?? []
@@ -100,6 +102,15 @@ export function AiChat() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    if (loading || autoSentRef.current) return
+    const command = readAiCommand()
+    if (!command) return
+    autoSentRef.current = true
+    clearAiCommand()
+    void send(command, { newChat: true })
+  }, [loading])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -149,7 +160,7 @@ export function AiChat() {
     }
   }
 
-  async function send(text?: string) {
+  async function send(text?: string, options?: { newChat?: boolean }) {
     const value = (text ?? input).trim()
     if (!value || typing || loading) return
 
@@ -159,7 +170,7 @@ export function AiChat() {
 
     const optimisticId = `local-${Date.now()}`
     const streamId = `stream-${Date.now()}`
-    let sid = activeId
+    let sid = options?.newChat ? null : activeId
 
     try {
       if (!sid) {
