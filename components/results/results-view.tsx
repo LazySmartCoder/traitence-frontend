@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client"
 import { moduleCodeForSlug } from "@/lib/module-codes"
 import { useReportDetail } from "@/lib/report-detail"
 import {
+  buildHeatCells,
   buildResponseBuckets,
   buildVizDimensions,
   vizConfigFor,
@@ -34,6 +35,11 @@ import { DetailedDimensionCard } from "./detailed-dimension-card"
 import { IdentitySection } from "./identity-section"
 import { ScoreSnapshotCard } from "./score-snapshot-card"
 import { ReportCertificate } from "@/components/certificate/report-certificate"
+import { ResponseDistribution } from "./charts/response-distribution"
+import { QuestionHeatmap } from "./charts/question-heatmap"
+import { AnswerRhythm } from "./charts/answer-rhythm"
+import { StrengthGapChart } from "./charts/strength-gap"
+import { EnhancedInsights } from "./enhanced-insights"
 
 const rise = {
   hidden: { opacity: 0, y: 24 },
@@ -310,7 +316,9 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
   const bottom = sorted[sorted.length - 1]
   const bipolarItems = vizDims.filter((dim) => dim.bipolar && (dim.poles.low || dim.poles.high))
   const buckets = buildResponseBuckets(perQuestion, vizDims)
+  const heatCells = buildHeatCells(perQuestion)
   const hasResponses = perQuestion.length > 0
+  const objectiveCharts = !!result.correct
 
   const localPoints: HistoryPoint[] = localHistory.map((snapshot) => ({
     completedAt: snapshot.completedAt,
@@ -370,14 +378,14 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
     image_query: fallbackArchetype.image_query,
     theme: "Architecture of thought",
     tagline: "A mirror for this attempt, not a label",
-    resonance: `Oh ig ${fallbackArchetype.name} fits u because of how u answered${rawDigest ? ` (like ${rawDigest})` : ""}. U leaned on ${leadLabel} here (${Math.round(top?.score ?? 0)}), while ${quietLabel} stayed a bit quieter - that mixed streak is kinda the whole vibe of ${fallbackArchetype.name}.`,
-    disclaimer: "A symbolic narrative based on this attempt; not a validated personality type or standardized IQ category.",
+    resonance: `${fallbackArchetype.name} is a symbolic lens for this attempt's response pattern${rawDigest ? `, including answers like ${rawDigest}` : ""}. ${leadLabel.charAt(0).toUpperCase() + leadLabel.slice(1)} featured more strongly here (${Math.round(top?.score ?? 0)}), while ${quietLabel} sat lower. It is a reflection prompt, not a fixed label.`,
+    disclaimer: "A symbolic lens chosen for this attempt's relative pattern; not a validated personality type, IQ category or claim of similarity.",
   }
   const historical = rawHistorical?.name ? rawHistorical : {
     name: fallbackFigure.name,
     role: fallbackFigure.role,
-    resonance: `Oh ig ${fallbackFigure.name} fits u as a vibe because of how u answered${rawDigest ? ` (like ${rawDigest})` : ""}. U're a bit of a mixed bag here with ${leadLabel} showing up more, and that's what makes ${fallbackFigure.name}'s world in ${fallbackFigure.role.toLowerCase()} such a fun match.`,
-    disclaimer: "Historical illustration only; not evidence of similarity, diagnosis, or endorsement.",
+    resonance: `${fallbackFigure.name} is used here as a historical reflection lens for this attempt's relative pattern${rawDigest ? `, including answers like ${rawDigest}` : ""}. ${leadLabel.charAt(0).toUpperCase() + leadLabel.slice(1)} was the strongest dimension here. This is a symbolic comparison of patterns only, not a claim of shared abilities, achievements or personality.`,
+    disclaimer: "Historical illustration only; not evidence of shared abilities, achievements, personality, diagnosis or endorsement.",
   }
 
   const radarData = vizDims.map((dim) => ({
@@ -587,6 +595,13 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
 
             {emphasis !== "spectrum" && bipolarItems.length ? spectrumCard : null}
 
+            {vizDims.length > 1 ? (
+              <div className="viz-card flex flex-col gap-4 rounded-3xl bg-card p-6">
+                <h3 className="text-xl font-semibold tracking-tight">Strengths &amp; development gaps</h3>
+                <StrengthGapChart dimensions={vizDims} accent={viz.accent} soft={viz.soft} />
+              </div>
+            ) : null}
+
             {hasResponses ? (
               <div className="viz-card flex flex-col gap-4 rounded-3xl bg-card p-6">
                 <div className="flex flex-col gap-1.5">
@@ -596,6 +611,36 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
                   </p>
                 </div>
                 <AnswerCoverage buckets={buckets} accent={viz.accent} soft={viz.soft} />
+              </div>
+            ) : null}
+
+            {hasResponses ? (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="viz-card flex flex-col gap-4 rounded-3xl bg-card p-6">
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-xl font-semibold tracking-tight">Response distribution</h3>
+                    <p className="text-sm text-muted-foreground">
+                      How your picks leaned in each dimension, from low-key to all-in.
+                    </p>
+                  </div>
+                  <ResponseDistribution buckets={buckets} accent={viz.accent} soft={viz.soft} objective={objectiveCharts} />
+                </div>
+                <div className="viz-card flex flex-col gap-4 rounded-3xl bg-card p-6">
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-xl font-semibold tracking-tight">Answer rhythm</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Your response pattern question by question, with domain-level leanings below.
+                    </p>
+                  </div>
+                  <AnswerRhythm cells={heatCells} buckets={buckets} accent={viz.accent} soft={viz.soft} objective={objectiveCharts} />
+                </div>
+              </div>
+            ) : null}
+
+            {hasResponses ? (
+              <div className="viz-card flex flex-col gap-4 rounded-3xl bg-card p-6">
+                <h3 className="text-xl font-semibold tracking-tight">Question heatmap</h3>
+                <QuestionHeatmap cells={heatCells} accent={viz.accent} />
               </div>
             ) : null}
 
@@ -654,6 +699,12 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
               </div>
             </section>
           ) : null}
+
+          <EnhancedInsights
+            insights={aiReport?.enhanced_insights ?? result?.enhanced_insights}
+            accent={viz.accent}
+            soft={viz.soft}
+          />
 
           <PreferenceQuestionReview
             insights={result?.question_insights ?? aiReport?.question_insights ?? []}

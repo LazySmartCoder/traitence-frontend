@@ -100,7 +100,7 @@ const PLANS = {
       "All 50+ assessments & full reports",
       "TraitenceAI — chat about your results and grow",
       "Unlimited retakes & progress tracking",
-      "Shareable evidence for your résumé or LinkedIn",
+      "Shareable certificate & PDF for every assessment",
       "Cancel anytime, keep your data",
     ],
   },
@@ -711,7 +711,7 @@ export function Checkout({ assessment, embedded = false, onUnlocked }: { assessm
             {
               icon: BadgeCheck,
               title: "Research-informed",
-              body: "Scores modelled on professional assessment standards — not guesswork.",
+                body: "Research-informed questions with transparent, response-based scoring.",
             },
           ].map((item) => {
             const Icon = item.icon

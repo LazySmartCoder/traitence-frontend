@@ -70,36 +70,51 @@ export function TrendingAssessments() {
               <li key={code}>
                 <Link
                   href={`/assessments/${code}`}
-                  className="group relative flex items-center gap-4 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card p-3 shadow-[0_18px_50px_-32px_rgba(20,24,21,0.28)] transition-colors hover:border-foreground/30 sm:gap-6 sm:p-4"
+                  className="group relative flex items-center gap-3 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card p-3 shadow-[0_18px_50px_-32px_rgba(20,24,21,0.28)] transition-colors hover:border-foreground/30 min-[380px]:gap-3.5 sm:gap-6 sm:p-4"
                 >
-                  <span className="w-8 shrink-0 text-center font-mono text-lg font-semibold text-muted-foreground/70 sm:w-12 sm:text-2xl">
+                  <span className="hidden w-12 shrink-0 text-center font-mono text-2xl font-semibold text-muted-foreground/70 sm:block">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <div className="relative hidden size-16 shrink-0 overflow-hidden rounded-2xl bg-muted sm:block md:size-20">
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted ring-1 ring-border/60 min-[380px]:size-24 sm:size-16 md:size-20">
                     <Image
                       src={`/assets/assessments/${a.slug}.jpg`}
                       alt=""
                       fill
-                      sizes="80px"
+                      sizes="(max-width: 379px) 80px, (max-width: 639px) 96px, (max-width: 767px) 64px, 80px"
                       className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                     />
+                    <span className="absolute left-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-foreground shadow-sm backdrop-blur-sm sm:hidden">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
-                      <span>{categoryLabel(a.category)}</span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span className="font-mono">{code}</span>
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground sm:gap-2 sm:text-xs">
+                      <span className="truncate">{categoryLabel(a.category)}</span>
+                      <span aria-hidden="true" className="shrink-0">&middot;</span>
+                      <span className="shrink-0 font-mono">{code}</span>
                     </div>
-                    <h3 className="mt-1 text-pretty text-base font-semibold tracking-tight sm:text-xl">{a.title}</h3>
+                    <h3 className="mt-1 line-clamp-2 text-pretty text-[15px] font-semibold leading-snug tracking-tight sm:line-clamp-none sm:text-xl sm:leading-7">
+                      {a.title}
+                    </h3>
                     <p className="mt-1 hidden text-pretty text-sm leading-relaxed text-muted-foreground md:line-clamp-1">
                       {a.tagline}
                     </p>
+                    <div className="mt-2.5 flex items-center justify-between gap-2 sm:hidden">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
+                        <Star className="size-3 fill-amber-500 text-amber-500" aria-hidden="true" />
+                        {count === null ? "…" : count}
+                        <span className="font-normal">Upvotes</span>
+                      </span>
+                      <span className="flex size-8 items-center justify-center rounded-full border border-border/70 bg-background transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                        <ArrowUpRight className="size-4" aria-hidden="true" />
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground sm:text-sm">
+                  <div className="hidden shrink-0 items-center gap-5 sm:flex">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-accent-foreground">
                       <Star className="size-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
                       {count === null ? "…" : count}
-                      <span className="hidden font-normal sm:inline">Upvotes</span>
+                      <span className="font-normal">Upvotes</span>
                     </span>
                     <span className="flex size-9 items-center justify-center rounded-full bg-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                       <ArrowUpRight className="size-4" aria-hidden="true" />

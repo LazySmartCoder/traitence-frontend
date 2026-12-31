@@ -17,6 +17,7 @@ export type ProfileData = {
   mobile?: string
   avatar: string
   subscribed?: boolean
+  show_public_reports?: boolean
   details?: { email?: string | null; mobile?: string | null; is_masked?: boolean } | null
   completed: {
     module_id: string
@@ -323,7 +324,7 @@ export function ProfileView({ profile, mode = "self" }: { profile?: ProfileData;
         </div>
         {user.completed.length === 0 ? (
           <div className="rounded-3xl bg-card p-6 text-sm text-muted-foreground">
-            {isPublic ? "No completed reports to show yet." : (
+            {isPublic && user.show_public_reports === false ? "This member has chosen to keep their reports private." : isPublic ? "No completed reports to show yet." : (
               <>
                 You haven&apos;t completed any assessments yet.{" "}
                 <Link href="/assessments" className="font-medium text-primary underline-offset-4 hover:underline">

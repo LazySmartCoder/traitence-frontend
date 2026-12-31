@@ -64,8 +64,8 @@ export function PreferenceQuestionReview({
   const visibleRows = rows.slice(0, limit)
   const lockedRows = rows.slice(limit)
   const sharedBenefits = [
-    { title: "Verified certificate", desc: "Download your official Traitence certificate as a PDF to keep and share.", wide: false },
-    { title: "Post on LinkedIn & add to your résumé", desc: "Share your certificate on LinkedIn and list your result on your résumé as verified evidence of your skills — not just a claim.", wide: true },
+    { title: "Certificate of completion", desc: "Download a shareable Traitence certificate recording your completion and score for this attempt.", wide: false },
+    { title: "Share your reflection", desc: "Export a polished PDF and certificate to keep or share — a record of this attempt, not a professional qualification.", wide: true },
   ]
   const benefits = [
     ...(isIQ
@@ -81,7 +81,7 @@ export function PreferenceQuestionReview({
           { title: "Every dimension, explained", desc: "What your score means, behavioural tendencies, possible blind spots and work/personal impact.", wide: false },
           { title: "Practical next steps", desc: "Tailored development exercises or management practices for each dimension.", wide: false },
           { title: "Key patterns & interactions", desc: "How your dimensions combine in everyday life, plus specific “Try next” actions.", wide: false },
-          { title: "Profile snapshot & full charts", desc: "Your archetype and summary, plus score profile bars, trait spectrums and attempt progress.", wide: false },
+          { title: "Deeper dive & full charts", desc: "Hidden behavioural insights, a 7-day action plan, real-life examples, blind spots, your next milestone and expanded visualisations.", wide: false },
         ]),
     ...sharedBenefits,
   ]

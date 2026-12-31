@@ -33,6 +33,7 @@ export type AuthUser = {
   avatar: string
   subscribed: boolean
   show_public_details: boolean
+  show_public_reports: boolean
   completed: CompletedReport[]
 }
 

@@ -16,6 +16,7 @@ type Profile = {
   avatar: string
   subscribed: boolean
   show_public_details: boolean
+  show_public_reports: boolean
 }
 
 export function ProfileEditor() {
@@ -114,7 +115,7 @@ export function ProfileEditor() {
       const res = await apiFetch("/profile/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, name: profile.name, mobile: profile.mobile, avatar: profile.avatar, show_public_details: profile.show_public_details }),
+        body: JSON.stringify({ username, name: profile.name, mobile: profile.mobile, avatar: profile.avatar, show_public_details: profile.show_public_details, show_public_reports: profile.show_public_reports }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -265,6 +266,48 @@ export function ProfileEditor() {
             </span>
           )}
         </div>
+        <fieldset className="flex flex-col gap-2 text-sm font-medium">
+          <legend>Public reports</legend>
+          <p className="text-xs font-normal leading-relaxed text-muted-foreground">
+            Choose whether your completed reports are visible on your public profile.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label
+              className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition-colors ${
+                profile.show_public_reports ? "border-foreground/40 bg-muted/40" : "border-border hover:bg-muted/30"
+              }`}
+            >
+              <input
+                type="radio"
+                name="show_public_reports"
+                checked={profile.show_public_reports}
+                onChange={() => setProfile({ ...profile, show_public_reports: true })}
+                className="size-4 accent-foreground"
+              />
+              <span className="flex flex-col">
+                <span>Show reports</span>
+                <span className="text-xs font-normal text-muted-foreground">Completed reports appear on your public profile.</span>
+              </span>
+            </label>
+            <label
+              className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition-colors ${
+                !profile.show_public_reports ? "border-foreground/40 bg-muted/40" : "border-border hover:bg-muted/30"
+              }`}
+            >
+              <input
+                type="radio"
+                name="show_public_reports"
+                checked={!profile.show_public_reports}
+                onChange={() => setProfile({ ...profile, show_public_reports: false })}
+                className="size-4 accent-foreground"
+              />
+              <span className="flex flex-col">
+                <span>Keep reports private</span>
+                <span className="text-xs font-normal text-muted-foreground">Only your name shows on your public profile.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
         <fieldset className="flex flex-col gap-2 text-sm font-medium">
           <legend>Public details</legend>
           <p className="text-xs font-normal leading-relaxed text-muted-foreground">
