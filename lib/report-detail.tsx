@@ -49,6 +49,12 @@ function shapeReport(json: any) {
     scoreId: json?.score_id ?? null,
     purchased: Boolean(json?.purchased),
     unlocked: Boolean(json?.unlocked),
+    reportStatus:
+      typeof json?.report_status === "string"
+        ? json.report_status
+        : typeof report?.report_status === "string"
+          ? report.report_status
+          : "ready",
     questions: Array.isArray(json?.questions) ? json.questions : [],
     answers: json?.answers && typeof json.answers === "object" ? json.answers : {},
     question_insights: Array.isArray(json?.question_insights)
@@ -80,13 +86,19 @@ export function useReportDetailFetch(ref?: string | number | null): ReportDetail
       return
     }
     let active = true
-    setState({ ...EMPTY_STATE, loading: true })
+    setState((prev) => (prev.result ? { ...prev, loading: false } : { ...EMPTY_STATE, loading: true }))
     apiJson<any>(detailPath(ref))
       .then((json) => {
         if (active) setState({ loading: false, result: shapeReport(json), error: null })
       })
       .catch((err: any) => {
-        if (active) setState({ loading: false, result: null, error: err?.message || "This report could not be loaded." })
+        if (active) {
+          setState((prev) =>
+            prev.result
+              ? { ...prev, loading: false }
+              : { loading: false, result: null, error: err?.message || "This report could not be loaded." }
+          )
+        }
       })
     return () => {
       active = false

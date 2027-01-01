@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Instrument_Sans } from 'next/font/google'
+import { ContentProtection } from '@/components/content-protection'
 import { NavigationProgress } from '@/components/navigation-progress'
 import { Providers } from '@/components/providers'
 import { SmoothScroll } from '@/components/smooth-scroll'
@@ -163,6 +164,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
         />
+        <ContentProtection />
         <Providers>
           <NavigationProgress />
           <SmoothScroll>{children}</SmoothScroll>

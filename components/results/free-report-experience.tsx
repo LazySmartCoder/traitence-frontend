@@ -1,7 +1,7 @@
 "use client"
 
 import { motion, useReducedMotion } from "motion/react"
-import { ArrowUpRight, Check, Lock, ShieldCheck, Sparkles } from "lucide-react"
+import { ArrowUpRight, Lock, ShieldCheck, Sparkles } from "lucide-react"
 import Image from "next/image"
 import { type ReactNode } from "react"
 
@@ -45,27 +45,6 @@ type Preview = {
   score_reconciliation?: { basis?: string; reconciles?: boolean } | null
   disclaimer?: string
 }
-
-const FREE_ITEMS = [
-  "Overall score",
-  "Strongest and lowest dimension in this attempt",
-  "Simplified dimension visualisation",
-  "One complete sample dimension interpretation",
-  "One meaningful insight from your answers",
-  "Short archetype and historical lens preview",
-]
-
-const PAID_ITEMS = [
-  "Complete dimension breakdown",
-  "Detailed interpretations for every dimension",
-  "Behavioural patterns and contradictions",
-  "Potential blind spots",
-  "Strength utilisation",
-  "Personalised development exercises",
-  "Complete archetype and historical lens",
-  "Question-by-question analysis",
-  "Downloadable certificate and PDF",
-]
 
 const BAND_POSITION: Record<string, number> = {
   pronounced: 88,
@@ -418,45 +397,6 @@ export function FreeReportExperience({
         isIQ={isIQ}
         onUnlock={scrollToPlusPlan}
       />
-
-      <section aria-labelledby="compare-title" className="flex flex-col gap-5 rounded-3xl bg-card p-6 md:p-10">
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Free vs full report</span>
-          <h2 id="compare-title" className="text-balance text-2xl font-semibold tracking-tight md:text-3xl">
-            Understand what your answers are pointing to
-          </h2>
-          <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">
-            The free preview gives you the shape of this attempt. The full report adds the interpretation, context and practical next steps behind every score.
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-background/50 p-6">
-            <h3 className="text-base font-semibold">Free preview</h3>
-            <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
-              {FREE_ITEMS.map((item) => (
-                <li key={item} className="flex items-start gap-2.5"><Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{item}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-[color:var(--module-soft)]/25 p-6">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-base font-semibold">₹29 Full Report</h3>
-              <span className="text-xs font-medium text-muted-foreground">One-time</span>
-            </div>
-            <ul className="flex flex-col gap-2.5 text-sm">
-              {PAID_ITEMS.map((item) => (
-                <li key={item} className="flex items-start gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />{item}</li>
-              ))}
-            </ul>
-            <p className="mt-auto pt-2 text-xs leading-relaxed text-muted-foreground">
-              An opportunity to read your results in more depth, at your own pace.
-            </p>
-          </div>
-        </div>
-        <button type="button" onClick={scrollToPlusPlan} className="inline-flex w-fit items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-transform hover:scale-[1.01]">
-          Unlock for free <ArrowUpRight className="size-4" aria-hidden="true" />
-        </button>
-      </section>
 
       <div id="unlock-report" className="rounded-3xl border border-border/70 bg-card/40 p-4 md:p-6">
         {checkoutSlot}
