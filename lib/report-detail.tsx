@@ -58,6 +58,7 @@ function shapeReport(json: any) {
         : [],
     archetype: json?.archetype ?? report.archetype ?? null,
     historical_figure: json?.historical_figure ?? report.historical_figure ?? null,
+    next_assessment: json?.next_assessment ?? report.next_assessment ?? null,
   }
 }
 

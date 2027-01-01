@@ -9,9 +9,12 @@ import { categoryLabel, type Assessment } from "@/lib/assessments"
 import { buildVizDimensions, vizConfigFor, type VizDimension } from "@/lib/report-viz"
 import { MorphBlob } from "@/components/morph-blob"
 import { DetailedDimensionCard } from "@/components/results/detailed-dimension-card"
+import { PreferenceQuestionReview } from "@/components/results/preference-question-review"
 import { ScoreRing, formatTimingFigure } from "@/components/results/score-ring"
+import { NextAssessmentCard } from "@/components/results/next-assessment-card"
 
 type Preview = {
+  next_assessment?: { code?: string; slug?: string; name?: string; reason?: string; cta?: string } | null
   opening_summary?: string
   overall_score?: number
   strongest?: { key: string; label: string; score: number; band: string } | null
@@ -29,6 +32,8 @@ type Preview = {
     development_exercises?: string
   } | null
   insight_cards?: { kind: string; title: string; detail?: string; preview?: string; locked?: boolean }[]
+  question_preview?: { number?: number | string; question?: string; answer?: string; options?: string[]; domain?: string; insight?: string }[]
+  question_count?: number
   archetype_preview?: { name: string; theme?: string; tagline?: string; image_url?: string; preview_reason: string; disclaimer: string } | null
   historical_preview?: { name: string; role?: string; image_url?: string; preview_reason: string; disclaimer: string } | null
   response_quality?: {
@@ -393,6 +398,26 @@ export function FreeReportExperience({
           )) : null}
         </div>
       </section>
+
+      <NextAssessmentCard
+        moduleCode={moduleCode}
+        moduleName={assessment.title}
+        suggestion={result?.next_assessment ?? result?.report?.next_assessment ?? preview.next_assessment}
+        topLabel={strongest?.label}
+        lowLabel={weakest?.label}
+        accent={viz.accent}
+        soft={viz.soft}
+      />
+
+      <PreferenceQuestionReview
+        insights={preview.question_preview ?? result?.question_insights ?? result?.report?.question_insights ?? []}
+        questions={result?.questions ?? []}
+        answers={result?.answers ?? {}}
+        previewCount={5}
+        lockedCount={Math.max(0, (preview.question_count ?? 0) - 5)}
+        isIQ={isIQ}
+        onUnlock={scrollToPlusPlan}
+      />
 
       <section aria-labelledby="compare-title" className="flex flex-col gap-5 rounded-3xl bg-card p-6 md:p-10">
         <div className="flex flex-col gap-2">

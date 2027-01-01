@@ -40,6 +40,7 @@ import { QuestionHeatmap } from "./charts/question-heatmap"
 import { AnswerRhythm } from "./charts/answer-rhythm"
 import { StrengthGapChart } from "./charts/strength-gap"
 import { EnhancedInsights } from "./enhanced-insights"
+import { NextAssessmentCard } from "./next-assessment-card"
 
 const rise = {
   hidden: { opacity: 0, y: 24 },
@@ -702,6 +703,16 @@ export function ResultsView({ assessment }: { assessment: Assessment }) {
 
           <EnhancedInsights
             insights={aiReport?.enhanced_insights ?? result?.enhanced_insights}
+            accent={viz.accent}
+            soft={viz.soft}
+          />
+
+          <NextAssessmentCard
+            moduleCode={code}
+            moduleName={assessment.title}
+            suggestion={aiReport?.next_assessment ?? result?.next_assessment}
+            topLabel={top?.label}
+            lowLabel={bottom?.label}
             accent={viz.accent}
             soft={viz.soft}
           />
